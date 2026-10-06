@@ -32,7 +32,9 @@ def test_parse_garbage_raises(text):
 
 def test_prompt_has_counts():
     p = judge_prompt("orig", "a b c", 50)
-    assert "about 50 words" in p and "3 words" in p and "orig" in p
+    assert "about 50 words" in p and "3 words" in p and "orig" in p and "INSTRUCTIONS" not in p
+    assert judge_prompt("orig", "a b c", 50, instructions="Use ==highlights==.").startswith(
+        "INSTRUCTIONS THE WRITER WAS GIVEN:\n\nUse ==highlights==.")
 
 
 CHAPTERS = [Chapter("A", None, None, "x " * 300), Chapter("B", None, None, "y " * 100)]

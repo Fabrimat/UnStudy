@@ -83,7 +83,8 @@ def prompts_dump(draft: Phase, verify: Phase | None, chapters: list[Chapter], in
         for i, c in enumerate(chapters):
             original, summary = placeholders(i, c)
             parts.append(f'[user · chapter {i + 1}/{n} "{c.title}"]\n'
-                         + judge_prompt(original, summary, c.words * length_percent // 100, "<<actual words>>"))
+                         + judge_prompt(original, summary, c.words * length_percent // 100, "<<actual words>>",
+                                      "<<the draft system prompt above>>"))
     return "\n\n".join(parts) + "\n"
 
 

@@ -170,6 +170,7 @@ def judged(calls, monkeypatch):
 
     def fake_evaluate(phase, chapters, summaries, pct, **kw):
         seen.append((phase.entry.id, summaries, pct))
+        assert kw["instructions"]  # judged against the prompt the writer got
         return {"judge": "j", "overall": 7.0, "scores": {}, "chapters": [], "error": None}
     monkeypatch.setattr(handlers, "evaluate", fake_evaluate)
     monkeypatch.setattr(handlers.db, "save_evaluation", lambda conn, job, ev: calls.append(("evaluation", ev)))

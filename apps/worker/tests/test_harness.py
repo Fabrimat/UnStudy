@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from summarize_worker import harness
 from summarize_worker.config import ModelEntry, Provider
 from summarize_worker.llm import FakeClient
@@ -13,6 +15,11 @@ PLAN = json.dumps({"sections": [{"heading": "Intro", "points": ["thesis"], "word
                                 {"heading": "Body", "points": ["a", "b"], "words": 30}]})
 ISSUES = json.dumps({"issues": [{"excerpt": "x", "problem": "wrong year", "fix": "use 1999"}]})
 NONE = json.dumps({"issues": []})
+
+
+@pytest.fixture(autouse=True)
+def two_rounds(monkeypatch):
+    monkeypatch.setattr(harness, "ROUNDS", 2)  # the call counts below exercise the multi-round loop
 
 
 def phase(client, name="m"):

@@ -11,7 +11,7 @@ from .text import Chapter
 
 log = logging.getLogger(__name__)
 
-ROUNDS = 2  # review -> revise rounds per chapter
+ROUNDS = 1  # review -> revise rounds per chapter; Benchmark 5: a 2nd round cost ~40% more and did not raise scores
 LENGTH_BAND = (0.85, 1.15)  # accepted summary length, as a share of the target
 MAX_CRITIC_ISSUES = 8
 MAX_REVISE_ISSUES = 15
@@ -50,7 +50,7 @@ STYLE_INSTRUCTIONS = ("You are a strict style reviewer. You receive a SUMMARY an
 REVISE_RULES = """
 
 ---
-You now correct an existing summary. You receive the ORIGINAL text, the CURRENT SUMMARY, a numbered list of issues and the target length. Apply ONLY the listed fixes and keep everything else as is, including the existing ==highlighted== marks (keep them, do not add new ones). Judge against the ORIGINAL only. Return the whole corrected summary in Markdown and nothing else: no comments, no code fences."""
+You now correct an existing summary. You receive the ORIGINAL text, the CURRENT SUMMARY, a numbered list of issues and the target length. Apply ONLY the listed fixes and keep everything else as is, including the existing ==highlighted== marks (keep them, do not add new ones). Put added content where the ORIGINAL discusses it, inside the matching section; never move, merge or reorder sections. Judge against the ORIGINAL only. Return the whole corrected summary in Markdown and nothing else: no comments, no code fences."""
 
 
 # --- prompts (shared by the real calls and the Lab dump) ---
@@ -178,7 +178,8 @@ def prompts_dump(draft: Phase, critic: Phase | None, chapters: list[Chapter], in
         for i, c in enumerate(chapters):
             parts.append(f'[user · chapter {i + 1}/{n} "{c.title}"]\n'
                          + judge_prompt(f"<<chapter {i + 1} text: {c.words} words>>", f"<<chapter {i + 1} draft summary>>",
-                                        c.words * length_percent // 100, "<<actual words>>"))
+                                        c.words * length_percent // 100, "<<actual words>>",
+                                        "<<the draft system prompt above>>"))
     return "\n\n".join(parts) + "\n"
 
 

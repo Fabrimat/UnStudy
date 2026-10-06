@@ -17,7 +17,7 @@ Return the corrected summary in Markdown, and NOTHING else (no comments, no list
 HIGHLIGHT_RULE = """
 
 HIGHLIGHTS
-In each section wrap the single most important sentence (at most 1-2 per section) in ==double equals==, like ==This is the key point.==. Use them sparingly, never across paragraphs and never inside headings."""
+In each ## section wrap the single most important sentence (at most 1-2 per ## section, its ### subsections included) in ==double equals==, like ==This is the key point.==. Use them sparingly, never across paragraphs and never inside headings."""
 
 
 PLATFORM_RULES = """PLATFORM RULES (these override anything above if they conflict)

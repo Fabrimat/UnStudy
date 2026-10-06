@@ -71,6 +71,24 @@ def limiter_for(provider: Provider) -> threading.BoundedSemaphore | None:
                                     threading.BoundedSemaphore(provider.max_concurrency))
 
 
+LIMITER_BEAT = 30  # seconds between heartbeats while queued for a busy provider slot
+
+
+@contextlib.contextmanager
+def _slot(limiter: threading.BoundedSemaphore | None, beat: Callable[[], None] | None):
+    """Holds a provider slot; heartbeats while waiting, since a slow job on the same provider can hold it for minutes."""
+    if limiter is None:
+        yield
+        return
+    while not limiter.acquire(timeout=LIMITER_BEAT):
+        if beat:
+            beat()  # also where an admin stop (db.JobGone) ends the wait
+    try:
+        yield
+    finally:
+        limiter.release()
+
+
 def call_model(client, model: str, prompt: str, *, system: str = "", max_tokens: int = 32000, attempts: int = 5,
                on_tokens: Callable[[int], None] | None = None, usage: Usage | None = None,
                on_call: Callable[[int, int, int, bool], None] | None = None,
@@ -101,7 +119,7 @@ def call_model(client, model: str, prompt: str, *, system: str = "", max_tokens:
             params = {token_param: max_tokens, "stream": True, "stream_options": {"include_usage": True}}
             if temperature is not None:
                 params["temperature"] = temperature
-            with limiter or contextlib.nullcontext():  # ponytail: held for the HTTP attempt only, not the backoff
+            with _slot(limiter, on_tokens and (lambda: on_tokens(0))):  # ponytail: held for the HTTP attempt only, not the backoff
                 stream = client.chat.completions.create(model=model, messages=messages, **params)
                 parts, last, final_usage, truncated = [], 0.0, None, False
                 for event in stream:

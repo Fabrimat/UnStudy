@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from summarize_worker.docx import to_docx
+from summarize_worker import llm
 from summarize_worker.llm import DEFAULT_REPLY, EmptyReply, FakeClient, Usage, call_model, limiter_for, make_client
 from summarize_worker.config import ModelEntry, Provider
 from summarize_worker.pipeline import Phase, summarize_chapters
@@ -135,6 +136,17 @@ def test_provider_semaphore_bounds_concurrent_calls_across_threads():
     for t in threads:
         t.join()
     assert len(client.calls) == 6 and state["peak"] == 2
+
+
+def test_waiting_for_a_busy_provider_slot_heartbeats(monkeypatch):
+    # a long call on the same provider must not make a queued job look dead (stale after 10 min without heartbeat)
+    monkeypatch.setattr(llm, "LIMITER_BEAT", 0.01)
+    limiter = threading.BoundedSemaphore(1)
+    limiter.acquire()  # another job holds the only slot
+    beats = []
+    threading.Timer(0.2, limiter.release).start()
+    call_model(FakeClient(), "m", "p", limiter=limiter, on_tokens=beats.append)
+    assert len(beats) >= 5 and limiter.acquire(blocking=False)  # slot released after the call
 
 
 def test_docx_has_real_headings():

@@ -194,7 +194,7 @@ def handle_summarize(conn, storage, settings, clients: dict, job: dict, draft_en
         evaluation = {"judge": judge_id, "overall": None, "scores": None, "chapters": [], "error": judge_error}
         if judge_phase:
             try:
-                evaluation = evaluate(judge_phase, chapters, summaries, percent, usage=usage, on_call=on_call,
+                evaluation = evaluate(judge_phase, chapters, summaries, percent, instructions=instructions, usage=usage, on_call=on_call,
                                       on_progress=lambda i, n: _beat(conn, job["id"], 99, f"Judging chapter {i}/{n}",
                                                                      job["attempts"]))
             except Exception as e:  # evaluate only raises on bugs or a dead DB: still never fail the lane
