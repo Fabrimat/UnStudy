@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import Pager from '../../Pager';
 import { t } from '../../i18n';
 import { ApiError, useAdminCredits, useAdminUser, useAdminUsers } from '../../api';
+import { StartForUser } from './StartForUser';
 import { Err, Field, fmtDate, inputCls, Table, useFilters } from './ui';
 
 export default function AdminUsers() {
@@ -82,6 +83,8 @@ export function AdminUserPage() {
         )}
         {credits.isSuccess && <p className="text-sm text-green-700">{t('admin.users.newBalance', { n: credits.data.balance })}</p>}
       </form>
+
+      {!u.deletedAt && <StartForUser userId={u.id} email={u.email} />}
 
       <h2 className="font-medium">{t('admin.users.recent')}</h2>
       <Table head={[t('common.date'), t('admin.common.type'), t('admin.common.credits'), t('admin.users.noteCol'), t('admin.users.admin'), t('admin.common.jobs')]} empty={u.ledger.length === 0 ? t('admin.users.noLedger') : undefined}>

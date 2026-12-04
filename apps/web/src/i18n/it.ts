@@ -149,6 +149,8 @@ const it: DeepStrings<typeof en> = {
     source: 'Fonte',
     pages: '{n} pagine',
     cost: 'Costo',
+    startedBy: 'Avviato da',
+    startedBySupport: 'Avviato dal supporto',
     back: 'Torna alla dashboard',
   },
   jobs: {
@@ -289,7 +291,15 @@ const it: DeepStrings<typeof en> = {
       deleted: 'Eliminato', preferences: 'Preferenze', adjust: 'Aggiungi / rimuovi crediti', amount: 'Crediti (+/−)', amountHint: 'es. 50 o -10',
       note: 'Nota (obbligatoria)', noteCol: 'Nota', apply: 'Applica', confirmAdd: 'Aggiungere {n} crediti a {email}?\nNota: {note}',
       confirmRemove: 'Rimuovere {n} crediti da {email}?\nNota: {note}', currentBalance: ' (saldo attuale: {n})',
-      newBalance: 'Fatto. Nuovo saldo: {n}', recent: 'Transazioni recenti', admin: 'Admin', noLedger: 'Nessuna transazione.',
+      newBalance: 'Fatto. Nuovo saldo: {n}',
+      start: {
+        title: 'Avvia un riassunto per questo utente', intro: 'Il riassunto viene creato nell\'account dell\'utente e compare nella sua lista, segnato come avviato dal supporto.',
+        pick: 'Documento', pickPlaceholder: 'Scegli un documento analizzato…', noDocs: 'Questo utente non ha ancora documenti analizzati.', or: 'oppure carica un PDF per l\'utente',
+        upload: 'Carica PDF', uploading: 'Caricamento…', analyzing: 'Analisi di "{name}" in corso…', notReady: 'Il documento è stato rifiutato o l\'analisi è fallita.',
+        extras: 'Sezioni extra', billing: 'Fatturazione', free: 'Gratis (omaggio admin)', freeHint: 'il saldo dell\'utente non cambia, nemmeno se il lavoro fallisce',
+        charge: 'Addebita i crediti dell\'utente (costo {n})', cost: 'Costo: {n} crediti', go: 'Avvia riassunto', started: 'Riassunto avviato.', openJob: 'Apri il lavoro',
+        confirm: 'Avviare questo riassunto per {email}?\nFatturazione: {billing}',
+      }, recent: 'Transazioni recenti', admin: 'Admin', noLedger: 'Nessuna transazione.',
     },
     documents: {
       uploaded: 'Caricato', analyzed: 'Analizzato', rejected: 'Rifiutato', filename: 'Nome del file…', file: 'File',
@@ -301,6 +311,7 @@ const it: DeepStrings<typeof en> = {
       queued: 'In coda', running: 'In corso', done: 'Completati', failed: 'Falliti', allTypes: 'Tutti i tipi', summarize: 'Riassunto', analyze: 'Analisi',
       labAndNormal: 'Lab e normali', onlyNormal: 'Solo normali', onlyLab: 'Solo Lab', none: 'Nessun job trovato.', title: 'Job {kind}',
       attempts: 'Tentativi', created: 'Creato', finished: 'Terminato', estCost: 'Costo stimato', openRun: 'apri esecuzione', warnings: 'Avvisi',
+      startedBy: 'Avviato dall\'admin', startedByTag: 'dall\'admin {email}', billing: 'Fatturazione', billingFree: 'Gratis (omaggio admin)', billingCharged: 'Addebitato',
       options: 'Opzioni', llmUsage: 'Uso LLM', creditLedger: 'Transazioni di crediti', downloadMd: 'Scarica .md', downloadDocx: 'Scarica .docx',
       stop: 'Interrompi', retry: 'Riprova', actions: 'Azioni', confirmStop: 'Interrompere questo job? I crediti di un riassunto verranno rimborsati all’utente.',
     },

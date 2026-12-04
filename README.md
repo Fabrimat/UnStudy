@@ -13,6 +13,7 @@ Summarize splits each document into chapters, asks an LLM for a draft, then runs
 - Three styles: continuous study summary, structured notes and short abstract. Summaries can be in 1/3, 1/5 or 1/10 of the original length and in seven languages.
 - Live progress over Server-Sent Events.
 - Prepaid credits kept in an append-only ledger: reserved when a job starts, charged when it succeeds, refunded when it fails.
+- Admin-started jobs: from a user's page in the admin console an admin can upload a PDF for them or pick one of their documents and start a summary on their behalf. The job belongs to the user (their list, their failure email) and is marked "Started by support". Billing is chosen per job: *free* (default) records an admin grant followed by the reserve, so the balance never changes whether the job succeeds or fails, or *charge* bills the user's credits like a normal job (refunded on failure).
 - Postgres-backed job queue (`FOR UPDATE SKIP LOCKED`), with no Redis. It retries, recovers stale jobs and fences superseded workers.
 - Works with any OpenAI-compatible LLM endpoint.
 
