@@ -293,9 +293,9 @@ const it: DeepStrings<typeof en> = {
       output: 'Output', modelsInPeriod: 'Modelli nel periodo', avgDuration: 'Durata media', noCalls: 'Nessuna chiamata in questo periodo.',
     },
     audit: {
-      intro: "Ogni sessione di assistenza: quando un admin ha effettuato l'accesso come un utente, ogni modifica fatta o tentata e quando è uscito.",
+      intro: "Ogni sessione di assistenza: quando un admin ha effettuato l'accesso come un utente, ogni modifica fatta o tentata, ogni riassunto aperto o scaricato e quando è uscito. La semplice navigazione tra le pagine non viene registrata.",
       action: 'Azione', allActions: 'Tutte le azioni', method: 'Metodo', path: 'Percorso', detail: 'Dettaglio', none: 'Nessuna voce.',
-      actions: { start: 'Accesso come utente', end: 'Terminata', write: 'Modifica', denied: 'Rifiutata' },
+      actions: { start: 'Accesso come utente', end: 'Terminata', write: 'Modifica', result: 'Esito modifica', read: 'Lettura riassunto', denied: 'Rifiutata' },
     },
     users: {
       search: 'Cerca per email o nome…', email: 'Email', registered: 'Registrato', lastActive: 'Ultima attività', none: 'Nessun utente trovato.',

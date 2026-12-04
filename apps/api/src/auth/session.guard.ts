@@ -25,6 +25,9 @@ export const AllowPendingLegal = () => SetMetadata('allowPendingLegal', true);
 // legal consent or account deletion must never get it.
 export const AllowWhileImpersonating = () => SetMetadata('allowWhileImpersonating', true);
 
+// Reads worth recording while impersonating (summary text, file downloads): one 'impersonation.read' audit row each.
+export const AuditReadWhileImpersonating = () => SetMetadata('auditRead', true);
+
 // Resolves the principal from both cookies; an invalid `imp` cookie is cleared on the response before the 401.
 export async function resolvePrincipal(auth: AuthService, req: Request, res: Response): Promise<Principal | null> {
   try {

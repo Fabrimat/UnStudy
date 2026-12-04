@@ -307,7 +307,7 @@ export const useAdminUsers = (q: string, page: number) =>
   useQuery({ queryKey: ['admin', 'users', 'list', q, page], queryFn: () => api<Page<AdminUser>>(`/admin/users${qs({ q, page })}`) });
 export const useAdminUser = (id?: string) =>
   useQuery({ queryKey: ['admin', 'users', id], queryFn: () => api<AdminUserDetail>(`/admin/users/${id}`), enabled: !!id });
-export type AuditAction = 'impersonation.start' | 'impersonation.end' | 'impersonation.write' | 'impersonation.denied';
+export type AuditAction = 'impersonation.start' | 'impersonation.end' | 'impersonation.write' | 'impersonation.result' | 'impersonation.read' | 'impersonation.denied';
 export type AuditRow = {
   id: string; createdAt: string; action: AuditAction; method: string | null; path: string | null; status: number | null; detail: string | null;
   impersonationId: string | null; actor: { id: string; email: string }; subject: { id: string; email: string };

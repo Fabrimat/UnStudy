@@ -33,7 +33,10 @@ describe('admin impersonation', () => {
     const { token } = await app.get(ImpersonationService).start(actor, sidOf(a.cookie), subjectId);
     return { imp: `imp=${token}`, both: `${a.cookie}; imp=${token}`, id: sha256(token) };
   };
-  const audit = () => prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } });
+  // Rows of one request can share a millisecond: a write row always precedes its result row.
+  const RANK: Record<string, number> = { 'impersonation.write': 0, 'impersonation.result': 1 };
+  const audit = async () =>
+    (await prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } })).sort((x, y) => +x.createdAt - +y.createdAt || (RANK[x.action] ?? 0) - (RANK[y.action] ?? 0));
   const impCookie = (res: request.Response) => ([] as string[]).concat(res.headers['set-cookie'] ?? []).find((c) => c.startsWith('imp='));
 
   it('is invisible to non-admins and anonymous callers', async () => {
@@ -113,9 +116,12 @@ describe('admin impersonation', () => {
       ['impersonation.denied', 'DELETE', '/api/me', 403, null],
       ['impersonation.denied', 'POST', '/api/me/legal/accept', 403, null],
       ['impersonation.denied', 'POST', '/api/billing/checkout', 403, null],
-      ['impersonation.write', 'PATCH', '/api/me/preferences', 200, null],
-      ['impersonation.write', 'POST', '/api/methods', 201, null],
-      ['impersonation.write', 'DELETE', `/api/methods/${UUID}`, 404, null],
+      ['impersonation.write', 'PATCH', '/api/me/preferences', null, null],
+      ['impersonation.result', 'PATCH', '/api/me/preferences', 200, null],
+      ['impersonation.write', 'POST', '/api/methods', null, null],
+      ['impersonation.result', 'POST', '/api/methods', 201, null],
+      ['impersonation.write', 'DELETE', `/api/methods/${UUID}`, null, null],
+      ['impersonation.result', 'DELETE', `/api/methods/${UUID}`, 404, null],
       ['impersonation.end', null, null, null, 'returned'],
     ]);
     expect(rows.every((r) => r.actorId === a.user.id && r.subjectId === u.user.id && r.impersonationId)).toBe(true);
@@ -124,7 +130,7 @@ describe('admin impersonation', () => {
     const list = await get(a.cookie, `/admin/audit?subjectId=${u.user.id}&action=impersonation.denied`).expect(200);
     expect(list.body).toMatchObject({ total: 3, page: 1 });
     expect(list.body.items[0]).toMatchObject({ action: 'impersonation.denied', actor: { email: 'admin@x.com' }, subject: { email: 'u@x.com' } });
-    expect((await get(a.cookie, `/admin/audit?actorId=${a.user.id}`).expect(200)).body.total).toBe(8);
+    expect((await get(a.cookie, `/admin/audit?actorId=${a.user.id}`).expect(200)).body.total).toBe(11);
     await get(a.cookie, '/admin/audit?action=nope').expect(400);
   });
 
@@ -224,6 +230,71 @@ describe('admin impersonation', () => {
     expect(([] as string[]).concat(res.headers['set-cookie']).some((c) => c.startsWith('sid='))).toBe(false);
     expect((await get(a.cookie, '/me').expect(200)).body.id).toBe(a.user.id);
     expect(await prisma.impersonation.findUniqueOrThrow({ where: { id } })).toMatchObject({ endReason: 'logout' });
+  });
+
+  it('fails closed when the audit insert fails: the write or read never happens', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const { both } = await impersonate(a, u.user.id);
+    const spy = jest.spyOn(app.get(ImpersonationService), 'audit').mockRejectedValueOnce(new Error('db down'));
+    await send('patch', both, '/me/preferences', { language: 'it' }).expect(500);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: u.user.id } })).preferences).toEqual({});
+    spy.mockRejectedValueOnce(new Error('db down'));
+    await get(both, `/jobs/${UUID}/content`).expect(500);
+    spy.mockRestore();
+    expect((await audit()).map((r) => r.action)).toEqual(['impersonation.start']);
+  });
+
+  it('audits summary content and downloads, not ordinary page reads', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const { both } = await impersonate(a, u.user.id);
+    await get(both, '/jobs').expect(200);
+    await get(both, '/documents').expect(200);
+    await get(both, `/jobs/${UUID}`).expect(404);
+    await get(both, `/jobs/${UUID}/content`).expect(404);
+    await get(both, `/jobs/${UUID}/download?format=md`).expect(404);
+    await get(u.cookie, `/jobs/${UUID}/content`).expect(404); // the user's own reads are never audited
+    expect((await audit()).map((r) => [r.action, r.method, r.path])).toEqual([
+      ['impersonation.start', null, null],
+      ['impersonation.read', 'GET', `/api/jobs/${UUID}/content`],
+      ['impersonation.read', 'GET', `/api/jobs/${UUID}/download`],
+    ]);
+  });
+
+  it('charges a job started while impersonating to the user, with the admin as startedBy', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    await prisma.creditLedger.create({ data: { userId: u.user.id, type: 'grant', amount: 10 } });
+    const d = await prisma.document.create({
+      data: { userId: u.user.id, filename: 'r.pdf', sizeBytes: 100, s3Key: `users/${u.user.id}/documents/r.pdf`, status: 'analyzed', pages: 10, words: 2500, chapters: [{ title: 'A', pageFrom: 1, pageTo: 10, words: 2500 }] },
+    });
+    const { both } = await impersonate(a, u.user.id);
+    const res = await send('post', both, '/jobs', { documentId: d.id, language: 'auto', lengthPercent: 20, method: 'studio' }).expect(201);
+    const job = await prisma.job.findUniqueOrThrow({ where: { id: res.body.id } });
+    expect(job).toMatchObject({ userId: u.user.id, startedById: a.user.id, credits: 3 });
+    const ledger = await prisma.creditLedger.findMany({ where: { jobId: job.id } });
+    expect(ledger).toMatchObject([{ userId: u.user.id, type: 'reserve', amount: -3, adminId: null }]);
+    expect((await get(both, '/me').expect(200)).body.balance).toBe(7);
+  });
+
+  it('ends a job event stream once the support session is no longer live', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const d = await prisma.document.create({ data: { userId: u.user.id, filename: 'r.pdf', sizeBytes: 100, s3Key: 'x', status: 'analyzed', words: 100 } });
+    const job = await prisma.job.create({ data: { userId: u.user.id, documentId: d.id, kind: 'summarize' } });
+    const { both, id } = await impersonate(a, u.user.id);
+    const started = Date.now();
+    const stream = get(both, `/jobs/${job.id}/events`).buffer(true).parse((res, cb) => {
+      let body = '';
+      res.on('data', (c: Buffer) => (body += c.toString()));
+      res.on('end', () => cb(null, body));
+    });
+    setTimeout(() => app.get(ImpersonationService).end({ id, actorId: a.user.id, subjectId: u.user.id }, 'returned'), 500);
+    const res = await stream;
+    expect(res.status).toBe(200);
+    expect(String(res.body)).toContain(`"id":"${job.id}"`);
+    expect(Date.now() - started).toBeLessThan(5000); // closed on the first tick after the end, not left open
   });
 
   it('keeps the origin check on start and stop', async () => {

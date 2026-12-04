@@ -5,11 +5,11 @@ import { t } from '../../i18n';
 import { AuditAction, useAdminAudit } from '../../api';
 import { Err, fmtDate, Table, useFilters } from './ui';
 
-const ACTIONS = ['impersonation.start', 'impersonation.end', 'impersonation.write', 'impersonation.denied'] as const;
-const actionLabel = (a: AuditAction) => t(`admin.audit.actions.${a.split('.')[1] as 'start' | 'end' | 'write' | 'denied'}`);
+const ACTIONS = ['impersonation.start', 'impersonation.end', 'impersonation.write', 'impersonation.result', 'impersonation.read', 'impersonation.denied'] as const;
+const actionLabel = (a: AuditAction) => t(`admin.audit.actions.${a.split('.')[1] as 'start' | 'end' | 'write' | 'result' | 'read' | 'denied'}`);
 const OPTIONS = [['', t('admin.audit.allActions')], ...ACTIONS.map((a) => [a, actionLabel(a)] as const)] as const;
 
-// Support-access trail: every start, end, allowed write and refused write while an admin was signed in as a user.
+// Support-access trail: start, end, each change (a row before it runs, then its result), summary reads and refusals.
 export default function AdminAudit() {
   const f = useFilters();
   const filters = { subjectId: f.get('subjectId'), actorId: f.get('actorId'), action: f.get('action'), page: f.page };

@@ -15,7 +15,10 @@ export const impersonationCookieOptions = (): CookieOptions => ({
   path: '/',
 });
 
-export type AuditAction = 'impersonation.start' | 'impersonation.end' | 'impersonation.write' | 'impersonation.denied';
+export const AUDIT_ACTIONS = [
+  'impersonation.start', 'impersonation.end', 'impersonation.write', 'impersonation.result', 'impersonation.read', 'impersonation.denied',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export type AuditEntry = {
   actorId: string; subjectId: string; impersonationId?: string | null; action: AuditAction;
   method?: string; path?: string; status?: number; detail?: string;

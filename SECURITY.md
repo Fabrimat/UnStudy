@@ -19,6 +19,11 @@ Admins can sign in as a user ("Sign in as this user" on the admin user page) to 
 - Reads are allowed. Writes are denied by default and only ordinary account actions are opened up (documents,
   summaries, methods, preferences). Deleting the account, accepting legal terms, payments and anything about how the
   user signs in are always refused.
-- Every start, end, allowed change and refused attempt is written to an append-only audit log (who, which user, method,
-  path and status, never request bodies), which admins can read under Admin > Audit log.
-- The user is not notified by email.
+- Every start, end, allowed change, refused attempt and every opened or downloaded summary is written to an
+  append-only audit log (who, which user, method, path and status, never request bodies), which admins can read under
+  Admin > Audit log. The audit row is written before the change or read runs: if it cannot be written, the request
+  fails and nothing happens. Ordinary page views (lists, dashboards, job status) are not logged.
+- A summary started during support access is charged to the user as if they had started it, and is marked as started
+  by support. A live progress stream closes as soon as the support session ends.
+- The user gets no email about support access itself. Ordinary emails about their jobs still go out, including for
+  jobs started during support access (for example the email about a failed summary).
