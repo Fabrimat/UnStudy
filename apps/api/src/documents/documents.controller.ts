@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { User } from '@summarize/db';
-import { CurrentUser, SessionGuard } from '../auth/session.guard';
+import { AllowWhileImpersonating, CurrentUser, SessionGuard } from '../auth/session.guard';
 import { CreateDocumentDto, ListDocumentsDto, RenameDocumentDto } from './documents.dto';
 import { DocumentsService } from './documents.service';
 
@@ -10,11 +10,13 @@ export class DocumentsController {
   constructor(private documents: DocumentsService) {}
 
   @Post()
+  @AllowWhileImpersonating()
   create(@CurrentUser() user: User, @Body() dto: CreateDocumentDto) {
     return this.documents.create(user, dto.filename, dto.sizeBytes);
   }
 
   @Post(':id/uploaded')
+  @AllowWhileImpersonating()
   confirm(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.documents.confirmUpload(user, id);
   }
@@ -25,12 +27,14 @@ export class DocumentsController {
   }
 
   @Patch(':id')
+  @AllowWhileImpersonating()
   rename(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RenameDocumentDto) {
     return this.documents.rename(user, id, dto.filename);
   }
 
   @Delete(':id')
   @HttpCode(204)
+  @AllowWhileImpersonating()
   remove(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.documents.remove(user, id);
   }

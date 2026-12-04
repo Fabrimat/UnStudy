@@ -4,7 +4,8 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'rea
 import { LEGAL_REQUIRED, Me, useLogout, useMe } from './api';
 import { t } from './i18n';
 import AdminLab from './pages/AdminLab';
-import { AdminDocumentPage, AdminDocuments, AdminEmails, AdminJobPage, AdminJobs, AdminLayout, AdminLegal, AdminModels, AdminOverview, AdminProviders, AdminUserPage, AdminUsers } from './pages/admin';
+import ImpersonationBanner from './ImpersonationBanner';
+import { AdminAudit, AdminDocumentPage, AdminDocuments, AdminEmails, AdminJobPage, AdminJobs, AdminLayout, AdminLegal, AdminModels, AdminOverview, AdminProviders, AdminUserPage, AdminUsers } from './pages/admin';
 import BenchmarkPage from './pages/BenchmarkPage';
 import Credits from './pages/Credits';
 import Dashboard from './pages/Dashboard';
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="providers" element={<AdminProviders />} />
             <Route path="legal" element={<AdminLegal />} />
             <Route path="emails" element={<AdminEmails />} />
+            <Route path="audit" element={<AdminAudit />} />
             <Route path="lab" element={<AdminLab />} />
             <Route path="benchmarks/:id" element={<BenchmarkPage />} />
           </Route>
@@ -70,9 +72,11 @@ function RequireUser() {
   }, [qc]);
   if (me.isPending) return <p className="p-8">{t('common.loading')}</p>;
   if (me.error) return <Navigate to="/login" replace />;
-  if (me.data.legal.pending.length && location.pathname !== '/accept') return <Navigate to="/accept" state={{ from: location }} replace />;
+  // An admin signed in as the user cannot accept for them: the account stays viewable instead (writes are refused).
+  if (me.data.legal.pending.length && !me.data.impersonation && location.pathname !== '/accept') return <Navigate to="/accept" state={{ from: location }} replace />;
   return (
     <div className="flex min-h-screen flex-col gap-6 px-4 pb-24 pt-4 sm:pb-10 sm:pl-[116px] sm:pr-7 sm:pt-6 lg:pr-10 nav:px-10 nav:pt-7">
+      <ImpersonationBanner me={me.data} />
       <TabBar />
       <Rail />
       <Header me={me.data} />

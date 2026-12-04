@@ -3,6 +3,7 @@ import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, NotEquals,
   ValidateBy, ValidateIf, ValidateNested,
 } from 'class-validator';
+import { AUDIT_ACTIONS } from '../auth/impersonation.service';
 import { CreateJobDto, JobSettingsDto } from '../jobs/jobs.dto';
 import { PageQueryDto } from '../pagination';
 
@@ -300,6 +301,20 @@ export class ListAdminJobsDto extends PageQueryDto {
   @IsOptional()
   @IsIn(['true', 'false'])
   lab?: 'true' | 'false';
+}
+
+export class ListAuditDto extends PageQueryDto {
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  actorId?: string;
+
+  @IsOptional()
+  @IsIn([...AUDIT_ACTIONS])
+  action?: string;
 }
 
 export class StatsQueryDto {

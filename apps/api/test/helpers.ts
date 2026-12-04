@@ -19,7 +19,7 @@ export async function createApp(customize: (b: TestingModuleBuilder) => TestingM
 
 export async function resetDb(prisma: PrismaService) {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "CreditLedger", "StripeEvent", "LegalAcceptance", "LegalDocument", "EmailTemplate", "ModelPreset", "LlmProvider", "ProviderKeyStatus", "Job", "Benchmark", "Document", "Session", "AuthAccount", "MagicLinkToken", "User" CASCADE',
+    'TRUNCATE "AuditLog", "Impersonation", "CreditLedger", "StripeEvent", "LegalAcceptance", "LegalDocument", "EmailTemplate", "ModelPreset", "LlmProvider", "ProviderKeyStatus", "Job", "Benchmark", "Document", "Session", "AuthAccount", "MagicLinkToken", "User" CASCADE',
   );
   invalidateLegal();
   invalidateCatalog(); // the 5 s catalog cache must not outlive the truncated table

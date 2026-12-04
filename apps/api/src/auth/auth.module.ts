@@ -9,6 +9,8 @@ import { AuthService } from './auth.service';
 import { EmailTemplatesService } from './email-templates.service';
 import { GoogleController } from './google.controller';
 import { GoogleStrategy } from './google.strategy';
+import { ImpersonationAuditInterceptor } from './impersonation-audit.interceptor';
+import { ImpersonationService } from './impersonation.service';
 import { LegalController } from './legal.controller';
 import { LegalService } from './legal.service';
 import { MailService } from './mail.service';
@@ -21,7 +23,7 @@ const apple = config.apple !== null;
 @Module({
   imports: [PassportModule, StorageModule],
   controllers: [AuthController, LegalController, ...(google ? [GoogleController] : []), ...(apple ? [AppleController] : [])],
-  providers: [AuthService, AccountService, MailService, EmailTemplatesService, LegalService, SessionGuard, ...(google ? [GoogleStrategy] : [])],
-  exports: [AuthService, AccountService, MailService, EmailTemplatesService, LegalService, SessionGuard],
+  providers: [AuthService, ImpersonationService, ImpersonationAuditInterceptor, AccountService, MailService, EmailTemplatesService, LegalService, SessionGuard, ...(google ? [GoogleStrategy] : [])],
+  exports: [AuthService, ImpersonationService, ImpersonationAuditInterceptor, AccountService, MailService, EmailTemplatesService, LegalService, SessionGuard],
 })
 export class AuthModule {}

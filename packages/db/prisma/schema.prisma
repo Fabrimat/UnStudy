@@ -68,6 +68,10 @@ model User {
   startedJobs      Job[]             @relation("JobStartedBy")
   legalAcceptances LegalAcceptance[]
   legalPublished   LegalDocument[]
+  impersonating    Impersonation[]   @relation("ImpersonationActor")
+  impersonatedBy   Impersonation[]   @relation("ImpersonationSubject")
+  auditAsActor     AuditLog[]        @relation("AuditActor")
+  auditAsSubject   AuditLog[]        @relation("AuditSubject")
 }
 
 /// A user's own summary instructions; jobs snapshot them into Job.options, so edits never touch past jobs.
@@ -110,6 +114,53 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+/// Admin support access ("sign in as user"). id = sha256 of the `imp` cookie value. Never a Session row:
+/// lastActiveAt is derived from Session.createdAt. Rows are never deleted (the audit trail points at them): logout and
+/// account deletion end live rows first, and a row whose admin session is gone simply no longer resolves.
+model Impersonation {
+  id             String     @id
+  actorId        String     @db.Uuid
+  actor          User       @relation("ImpersonationActor", fields: [actorId], references: [id])
+  subjectId      String     @db.Uuid
+  subject        User       @relation("ImpersonationSubject", fields: [subjectId], references: [id])
+  /// sha256 of the admin's own `sid` (a Session.id, deliberately no FK); the `imp` cookie only works together with that `sid`
+  actorSessionId String
+  createdAt      DateTime   @default(now())
+  expiresAt      DateTime
+  endedAt        DateTime?
+  /// returned | expired | logout | login | invalidated | account_deleted
+  endReason      String?
+  audit          AuditLog[]
+
+  @@index([actorId])
+  @@index([subjectId])
+}
+
+/// Append-only: no code path updates or deletes rows. Never request bodies or emails.
+model AuditLog {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt       DateTime       @default(now())
+  actorId         String         @db.Uuid
+  actor           User           @relation("AuditActor", fields: [actorId], references: [id])
+  subjectId       String         @db.Uuid
+  subject         User           @relation("AuditSubject", fields: [subjectId], references: [id])
+  impersonationId String?
+  impersonation   Impersonation? @relation(fields: [impersonationId], references: [id], onDelete: SetNull)
+  /// impersonation.start | impersonation.end | impersonation.write (before a change runs) | impersonation.result (its status)
+  /// | impersonation.read (summary content/download) | impersonation.denied
+  action          String
+  method          String?
+  /// request path without the query string
+  path            String?
+  status          Int?
+  /// e.g. the end reason
+  detail          String?
+
+  @@index([createdAt])
+  @@index([subjectId, createdAt])
+  @@index([actorId, createdAt])
 }
 
 model Document {

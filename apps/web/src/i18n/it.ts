@@ -248,6 +248,11 @@ const it: DeepStrings<typeof en> = {
     nFailed: '{n} fallite',
     nRunning: '{n} in corso',
   },
+  impersonation: {
+    signedInAs: 'Hai effettuato l\'accesso come {email}.',
+    until: 'Sessione di assistenza, termina alle {time}.',
+    return: 'Torna al tuo account',
+  },
   admin: {
     common: {
       user: 'Utente', type: 'Tipo', credits: 'Crediti', documents: 'Documenti', jobs: 'Job', pages: 'Pagine', words: 'Parole',
@@ -256,7 +261,7 @@ const it: DeepStrings<typeof en> = {
       open: 'apri', deletedTag: ' (eliminato)', phase: 'Fase',
     },
     build: 'Build del {time}',
-    nav: { overview: 'Panoramica', users: 'Utenti', documents: 'Documenti', jobs: 'Job', models: 'Modelli', providers: 'Provider', lab: 'Lab', legal: 'Note legali', emails: 'Email' },
+    nav: { overview: 'Panoramica', users: 'Utenti', documents: 'Documenti', jobs: 'Job', models: 'Modelli', providers: 'Provider', lab: 'Lab', legal: 'Note legali', emails: 'Email', audit: 'Registro accessi' },
     emails: {
       subject: 'Oggetto',
       body: 'Corpo (testo semplice)',
@@ -287,6 +292,11 @@ const it: DeepStrings<typeof en> = {
       completed: 'Completati', failed: 'Falliti', chartCredits: 'Crediti', spent: 'Spesi', purchased: 'Acquistati', tokens: 'Token', input: 'Input',
       output: 'Output', modelsInPeriod: 'Modelli nel periodo', avgDuration: 'Durata media', noCalls: 'Nessuna chiamata in questo periodo.',
     },
+    audit: {
+      intro: "Ogni sessione di assistenza: quando un admin ha effettuato l'accesso come un utente, ogni modifica fatta o tentata, ogni riassunto aperto o scaricato e quando è uscito. La semplice navigazione tra le pagine non viene registrata.",
+      action: 'Azione', allActions: 'Tutte le azioni', method: 'Metodo', path: 'Percorso', detail: 'Dettaglio', none: 'Nessuna voce.',
+      actions: { start: 'Accesso come utente', end: 'Terminata', write: 'Modifica', result: 'Esito modifica', read: 'Lettura riassunto', denied: 'Rifiutata' },
+    },
     users: {
       search: 'Cerca per email o nome…', email: 'Email', registered: 'Registrato', lastActive: 'Ultima attività', none: 'Nessun utente trovato.',
       deleted: 'Eliminato', preferences: 'Preferenze', adjust: 'Aggiungi / rimuovi crediti', amount: 'Crediti (+/−)', amountHint: 'es. 50 o -10',
@@ -301,6 +311,9 @@ const it: DeepStrings<typeof en> = {
         charge: 'Addebita i crediti dell\'utente (costo {n})', cost: 'Costo: {n} crediti', go: 'Avvia riassunto', started: 'Riassunto avviato.', openJob: 'Apri il lavoro',
         confirm: 'Avviare questo riassunto per {email}?\nFatturazione: {billing}',
       }, recent: 'Transazioni recenti', admin: 'Admin', noLedger: 'Nessuna transazione.',
+      auditLink: 'Storico accessi di assistenza', supportTitle: 'Accesso di assistenza',
+      supportBody: "Vedi l'app esattamente come la vede questo utente, per al massimo 30 minuti. Non puoi eliminare l'account, pagare, accettare i termini legali o cambiare il modo in cui accede. Ogni azione viene registrata nel registro accessi.",
+      impersonate: 'Accedi come questo utente', impersonateConfirm: 'Accedere come {email}? Tutto quello che fai viene registrato nel registro accessi.',
     },
     documents: {
       uploaded: 'Caricato', analyzed: 'Analizzato', rejected: 'Rifiutato', filename: 'Nome del file…', file: 'File',

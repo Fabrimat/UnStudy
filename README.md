@@ -16,6 +16,7 @@ Summarize splits each document into chapters, asks an LLM for a draft, then runs
 - Admin-started jobs: from a user's page in the admin console an admin can upload a PDF for them or pick one of their documents and start a summary on their behalf. The job belongs to the user (their list, their failure email) and is marked "Started by support". Billing is chosen per job: *free* (default) records an admin grant followed by the reserve, so the balance never changes whether the job succeeds or fails, or *charge* bills the user's credits like a normal job (refunded on failure).
 - Postgres-backed job queue (`FOR UPDATE SKIP LOCKED`), with no Redis. It retries, recovers stale jobs and fences superseded workers.
 - Works with any OpenAI-compatible LLM endpoint.
+- Support access: an admin can sign in as a user to see what they see. A session lasts at most 30 minutes, is tied to the admin's own login, and cannot change how the user signs in, delete the account, pay or accept legal terms. Every start, end and change is recorded in an audit log that admins can read. The user is not emailed.
 
 ## Architecture
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import Pager from '../../Pager';
 import { t } from '../../i18n';
-import { ApiError, useAdminCredits, useAdminUser, useAdminUsers } from '../../api';
+import { ApiError, useAdminCredits, useAdminUser, useAdminUsers, useImpersonate } from '../../api';
 import { StartForUser } from './StartForUser';
 import { Err, Field, fmtDate, inputCls, Table, useFilters } from './ui';
 
@@ -34,6 +34,7 @@ export function AdminUserPage() {
   const { id } = useParams();
   const user = useAdminUser(id);
   const credits = useAdminCredits(id!);
+  const impersonate = useImpersonate(id!);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const n = Number(amount);
@@ -62,8 +63,24 @@ export function AdminUserPage() {
         <Field label={t('admin.users.deleted')}>{fmtDate(u.deletedAt)}</Field>
         <Field label={t('admin.common.documents')}><Link className="underline" to={`/admin/documents?userId=${u.id}`}>{u.documents}</Link></Field>
         <Field label={t('admin.common.jobs')}><Link className="underline" to={`/admin/jobs?userId=${u.id}`}>{u.jobs}</Link></Field>
+        <Field label={t('admin.nav.audit')}><Link className="underline" to={`/admin/audit?subjectId=${u.id}`}>{t('admin.users.auditLink')}</Link></Field>
         <Field label={t('admin.users.preferences')}><span className="font-mono text-xs">{JSON.stringify(u.preferences)}</span></Field>
       </dl>
+
+      {u.role !== 'admin' && !u.deletedAt && (
+        <div className="space-y-2 rounded border bg-white p-4">
+          <h2 className="font-medium">{t('admin.users.supportTitle')}</h2>
+          <p className="text-sm text-gray-600">{t('admin.users.supportBody')}</p>
+          <button
+            disabled={impersonate.isPending}
+            onClick={() => window.confirm(t('admin.users.impersonateConfirm', { email: u.email })) && impersonate.mutate()}
+            className="rounded bg-[#B45309] px-4 py-2 text-white disabled:opacity-50"
+          >
+            {t('admin.users.impersonate')}
+          </button>
+          <Err error={impersonate.error} />
+        </div>
+      )}
 
       <form onSubmit={submit} className="space-y-3 rounded border bg-white p-4">
         <h2 className="font-medium">{t('admin.users.adjust')}</h2>

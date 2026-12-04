@@ -245,6 +245,11 @@ export default {
     nFailed: '{n} failed',
     nRunning: '{n} running',
   },
+  impersonation: {
+    signedInAs: 'You are signed in as {email}.',
+    until: 'Support session, ends at {time}.',
+    return: 'Return to your account',
+  },
   admin: {
     common: {
       user: 'User', type: 'Type', credits: 'Credits', documents: 'Documents', jobs: 'Jobs', pages: 'Pages', words: 'Words',
@@ -253,7 +258,7 @@ export default {
       open: 'open', deletedTag: ' (deleted)', phase: 'Phase',
     },
     build: 'Build {time}',
-    nav: { overview: 'Overview', users: 'Users', documents: 'Documents', jobs: 'Jobs', models: 'Models', providers: 'Providers', lab: 'Lab', legal: 'Legal', emails: 'Emails' },
+    nav: { overview: 'Overview', users: 'Users', documents: 'Documents', jobs: 'Jobs', models: 'Models', providers: 'Providers', lab: 'Lab', legal: 'Legal', emails: 'Emails', audit: 'Audit log' },
     emails: {
       subject: 'Subject',
       body: 'Body (plain text)',
@@ -284,6 +289,11 @@ export default {
       completed: 'Completed', failed: 'Failed', chartCredits: 'Credits', spent: 'Spent', purchased: 'Purchased', tokens: 'Tokens', input: 'Input',
       output: 'Output', modelsInPeriod: 'Models in period', avgDuration: 'Avg duration', noCalls: 'No calls in this period.',
     },
+    audit: {
+      intro: 'Every support session: when an admin signed in as a user, each change they made or tried to make, each summary they opened or downloaded, and when they left. Ordinary page views are not logged.',
+      action: 'Action', allActions: 'All actions', method: 'Method', path: 'Path', detail: 'Detail', none: 'No entries.',
+      actions: { start: 'Signed in as user', end: 'Ended', write: 'Change', result: 'Change result', read: 'Read summary', denied: 'Refused' },
+    },
     users: {
       search: 'Search by email or name…', email: 'Email', registered: 'Registered', lastActive: 'Last active', none: 'No users found.',
       deleted: 'Deleted', preferences: 'Preferences', adjust: 'Add / remove credits', amount: 'Credits (+/−)', amountHint: 'e.g. 50 or -10',
@@ -298,6 +308,9 @@ export default {
         charge: 'Charge the user\'s credits (cost {n})', cost: 'Cost: {n} credits', go: 'Start summary', started: 'Summary started.', openJob: 'Open the job',
         confirm: 'Start this summary for {email}?\nBilling: {billing}',
       }, recent: 'Recent transactions', admin: 'Admin', noLedger: 'No transactions.',
+      auditLink: 'Support access history', supportTitle: 'Support access',
+      supportBody: 'See the app exactly as this user sees it, for up to 30 minutes. You cannot delete the account, pay, accept legal terms or change how they sign in. Every action is recorded in the audit log.',
+      impersonate: 'Sign in as this user', impersonateConfirm: 'Sign in as {email}? Everything you do is recorded in the audit log.',
     },
     documents: {
       uploaded: 'Uploaded', analyzed: 'Analyzed', rejected: 'Rejected', filename: 'File name…', file: 'File',
