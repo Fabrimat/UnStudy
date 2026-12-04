@@ -146,6 +146,9 @@ export default {
     source: 'Source',
     pages: '{n} pages',
     cost: 'Cost',
+    startedBy: 'Started by',
+    startedBySupport: 'Started by support',
+    support: 'Support',
     back: 'Back to dashboard',
   },
   jobs: {
@@ -261,7 +264,7 @@ export default {
       confirmReset: 'Discard the custom text and go back to the default?',
       default: 'Default',
       custom: 'Custom',
-      names: { magic_link: 'Login link', purchase_receipt: 'Purchase receipt', job_failed: 'Failed summary' },
+      names: { magic_link: 'Login link', purchase_receipt: 'Purchase receipt', job_failed: 'Failed summary', job_failed_free: 'Failed summary (free)' },
     },
     legal: {
       kind: 'Document',
@@ -286,7 +289,15 @@ export default {
       deleted: 'Deleted', preferences: 'Preferences', adjust: 'Add / remove credits', amount: 'Credits (+/−)', amountHint: 'e.g. 50 or -10',
       note: 'Note (required)', noteCol: 'Note', apply: 'Apply', confirmAdd: 'Add {n} credits to {email}?\nNote: {note}',
       confirmRemove: 'Remove {n} credits from {email}?\nNote: {note}', currentBalance: ' (current balance: {n})',
-      newBalance: 'Done. New balance: {n}', recent: 'Recent transactions', admin: 'Admin', noLedger: 'No transactions.',
+      newBalance: 'Done. New balance: {n}',
+      start: {
+        title: 'Start a summary for this user', intro: 'The summary is created in the user\'s account and appears in their summaries list, marked as started by support.',
+        pick: 'Document', pickPlaceholder: 'Choose an analyzed document…', noDocs: 'This user has no analyzed documents yet.', or: 'or upload a PDF for the user',
+        upload: 'Upload PDF', uploading: 'Uploading…', analyzing: 'Analyzing "{name}"…', notReady: 'The document was rejected or failed analysis.',
+        extras: 'Extra sections', billing: 'Billing', free: 'Free (admin grant)', freeHint: 'the user\'s balance does not change, even if the job fails',
+        charge: 'Charge the user\'s credits (cost {n})', cost: 'Cost: {n} credits', go: 'Start summary', started: 'Summary started.', openJob: 'Open the job',
+        confirm: 'Start this summary for {email}?\nBilling: {billing}',
+      }, recent: 'Recent transactions', admin: 'Admin', noLedger: 'No transactions.',
     },
     documents: {
       uploaded: 'Uploaded', analyzed: 'Analyzed', rejected: 'Rejected', filename: 'File name…', file: 'File',
@@ -298,6 +309,7 @@ export default {
       queued: 'Queued', running: 'Running', done: 'Completed', failed: 'Failed', allTypes: 'All types', summarize: 'Summary', analyze: 'Analysis',
       labAndNormal: 'Lab and regular', onlyNormal: 'Regular only', onlyLab: 'Lab only', none: 'No jobs found.', title: 'Job {kind}',
       attempts: 'Attempts', created: 'Created', finished: 'Finished', estCost: 'Estimated cost', openRun: 'open run', warnings: 'Warnings',
+      startedBy: 'Started by admin', startedByTag: 'by admin {email}', billing: 'Billing', billingFree: 'Free (admin grant)', billingCharged: 'Charged',
       options: 'Options', llmUsage: 'LLM usage', creditLedger: 'Credit transactions', downloadMd: 'Download .md', downloadDocx: 'Download .docx',
       stop: 'Stop', retry: 'Retry', actions: 'Actions', confirmStop: 'Stop this job? Credits of a summary are refunded to the user.',
     },

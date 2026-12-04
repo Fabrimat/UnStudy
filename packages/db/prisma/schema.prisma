@@ -64,6 +64,8 @@ model User {
   benchmarks       Benchmark[]
   /// grant/revoke rows this admin wrote from the admin UI
   adminLedger      CreditLedger[]    @relation("LedgerAdmin")
+  /// jobs this admin started for other users
+  startedJobs      Job[]             @relation("JobStartedBy")
   legalAcceptances LegalAcceptance[]
   legalPublished   LegalDocument[]
 }
@@ -168,6 +170,9 @@ model Job {
   /// set on admin lab runs: one job per lane, free (credits 0), never retried
   benchmarkId      String?        @db.Uuid
   benchmark        Benchmark?     @relation(fields: [benchmarkId], references: [id], onDelete: Cascade)
+  /// set when an admin started the job for its owner (admin console or, later, impersonation)
+  startedById      String?        @db.Uuid
+  startedBy        User?          @relation("JobStartedBy", fields: [startedById], references: [id], onDelete: SetNull)
   ledger           CreditLedger[]
   llmCalls         LlmCall[]
 

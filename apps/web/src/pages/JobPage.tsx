@@ -60,6 +60,7 @@ export default function JobPage() {
     [t('job.source'), doc.data?.pages != null ? t('job.pages', { n: doc.data.pages }) : '…'],
     [t('jobs.colLength'), lengthLabel(job.options) || '…'],
     [t('job.cost'), t('common.credits', { n: job.credits })],
+    ...(job.startedByAdmin ? ([[t('job.startedBy'), t('job.support')]] as [string, ReactNode][]) : []),
     [t('common.date'), <span title={fmt.date(job.createdAt)}>{fmt.relative(job.createdAt)}</span>],
   ];
   return (

@@ -25,6 +25,13 @@ export const EMAIL_TEMPLATES: Record<string, TemplateDef> = {
     body: 'Sorry, the summary of {filename} could not be completed. {credits} credits were refunded to your account.\n\nDetails: {link}',
     sample: { filename: 'report.pdf', credits: '12', link: 'https://example.com/jobs/example', email: 'ada@example.com' },
   },
+  // Admin-started free summaries cost the user nothing, so there is nothing to refund.
+  job_failed_free: {
+    placeholders: [{ name: 'filename', required: true }, { name: 'link', required: false }, { name: 'email', required: false }],
+    subject: 'Your summary of {filename} failed',
+    body: 'Sorry, the summary of {filename} could not be completed. No credits were charged.\n\nDetails: {link}',
+    sample: { filename: 'report.pdf', link: 'https://example.com/jobs/example', email: 'ada@example.com' },
+  },
 };
 
 const TOKEN = /\{(\w+)\}/g;

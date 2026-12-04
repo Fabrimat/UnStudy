@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Document, Prisma, User } from '@summarize/db';
 import { CatalogService } from '../catalog/catalog.service';
-import { creditsForJob } from '../credits/credits';
+import { creditsForJob, FREE_JOB_NOTE } from '../credits/credits';
 import { LedgerService } from '../credits/ledger.service';
 import { page } from '../pagination';
 import { PrismaService } from '../prisma.service';
@@ -40,14 +40,21 @@ export class JobsService {
 
   constructor(private prisma: PrismaService, private ledger: LedgerService, private storage: StorageService, private catalog: CatalogService) {}
 
-  async create(user: User, dto: CreateJobDto) {
+  // `user` owns the job. opts.startedBy = an admin starting it on the owner's behalf: 'charge' bills the owner like a normal job,
+  // 'free' (default there) writes grant +N then reserve -N, so the balance never moves and Job.credits = 0 means no failure path can refund.
+  async create(user: User, dto: CreateJobDto, opts: { startedBy?: User; billing?: 'charge' | 'free' } = {}) {
     const { documentId, model: modelId } = dto;
+    const { startedBy } = opts;
+    const free = !!startedBy && (opts.billing ?? 'free') === 'free';
     // adminOnly models are indistinguishable from unknown ones for users.
     const entry = await this.catalog.userModel(modelId);
     let customChars = 0;
+    let cost = 0;
     const job = await this.prisma.$transaction(async (tx) => {
       // Row lock on the user serialises concurrent starts, so the balance check below cannot race.
-      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id}::uuid FOR UPDATE`;
+      const [owner] = await tx.$queryRaw<{ deletedAt: Date | null }[]>`SELECT "deletedAt" FROM "User" WHERE id = ${user.id}::uuid FOR UPDATE`;
+      if (!owner) throw new NotFoundException('User not found');
+      if (owner.deletedAt) throw new ConflictException('User is deleted');
       const doc = await tx.document.findFirst({ where: { id: documentId, userId: user.id } });
       if (!doc) throw new NotFoundException('Document not found');
       if (doc.status !== 'analyzed' || !doc.words || doc.fileDeletedAt) throw new ConflictException('Document is not ready');
@@ -59,16 +66,20 @@ export class JobsService {
       customChars = settings.customChars;
       const options = settings.build({ modelId: entry.id, model: entry.model });
       const credits = creditsForJob(settings.words, entry.multiplier);
-      const balance = await this.ledger.balance(user.id, tx);
-      if (balance < credits) {
+      const balance = free ? 0 : await this.ledger.balance(user.id, tx);
+      if (!free && balance < credits) {
         this.logger.warn(`Not enough credits: user ${user.id}, needed ${credits}, balance ${balance}`);
         throw new HttpException({ message: 'Not enough credits', needed: credits, balance }, 402);
       }
-      const job = await tx.job.create({ data: { userId: user.id, documentId, kind: 'summarize', options, credits } });
-      await tx.creditLedger.create({ data: { userId: user.id, type: 'reserve', amount: -credits, jobId: job.id } });
+      const job = await tx.job.create({ data: { userId: user.id, documentId, kind: 'summarize', options, credits: free ? 0 : credits, startedById: startedBy?.id } });
+      if (free) {
+        await tx.creditLedger.create({ data: { userId: user.id, type: 'grant', amount: credits, jobId: job.id, adminId: startedBy!.id, note: FREE_JOB_NOTE } });
+      }
+      await tx.creditLedger.create({ data: { userId: user.id, type: 'reserve', amount: -credits, jobId: job.id, ...(free && { note: FREE_JOB_NOTE }) } });
+      cost = credits;
       return toJobDto(job);
     });
-    this.logger.log(`Job created: ${job.id}, ${job.credits} credits reserved, method ${customChars ? `custom (${customChars} chars)` : dto.method}`);
+    this.logger.log(`Job created: ${job.id}, ${job.credits} credits reserved${startedBy ? ` (started by admin ${startedBy.id} for user ${user.id}, ${free ? `free, ${cost} granted` : 'charged'})` : ''}, method ${customChars ? `custom (${customChars} chars)` : dto.method}`);
     return job;
   }
 

@@ -5,6 +5,7 @@ import { AccountService } from './auth/account.service';
 import { LegalService } from './auth/legal.service';
 import { AllowPendingLegal, CurrentUser, SESSION_COOKIE, SessionGuard } from './auth/session.guard';
 import { CatalogService } from './catalog/catalog.service';
+import { notFreeJob } from './credits/credits';
 import { LedgerService } from './credits/ledger.service';
 import { AcceptLegalDto, DeleteAccountDto, PreferencesDto } from './preferences.dto';
 import { page, PageQueryDto } from './pagination';
@@ -87,7 +88,7 @@ export class MeController {
       this.prisma.document.count({ where: { userId: user.id } }),
       this.prisma.job.count({ where: done }),
       // From the ledger, so deleting a finished summary does not lower the total.
-      this.prisma.creditLedger.aggregate({ where: { userId: user.id, type: { in: ['reserve', 'refund', 'charge'] } }, _sum: { amount: true } }),
+      this.prisma.creditLedger.aggregate({ where: { userId: user.id, type: { in: ['reserve', 'refund', 'charge'] }, ...notFreeJob }, _sum: { amount: true } }),
       this.prisma.$queryRaw<{ pages: number }[]>`
         SELECT COALESCE(SUM(d.pages), 0)::int AS pages FROM "Job" j JOIN "Document" d ON d.id = j."documentId"
         WHERE j."userId" = ${user.id}::uuid AND j.kind = 'summarize' AND j.status = 'done' AND j."benchmarkId" IS NULL`,

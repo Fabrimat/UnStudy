@@ -63,7 +63,7 @@ export class JobNotifier implements OnModuleInit, OnModuleDestroy {
         this.prisma.document.findUnique({ where: { id: job.documentId } }),
       ]);
       if (!user || user.deletedAt || !doc) return;
-      const { subject, body } = await this.templates.render('job_failed', {
+      const { subject, body } = await this.templates.render(job.credits > 0 ? 'job_failed' : 'job_failed_free', {
         filename: doc.filename,
         credits: String(job.credits),
         link: `${config.webOrigin}/jobs/${job.id}`,

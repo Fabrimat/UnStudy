@@ -1,4 +1,5 @@
-process.env.DATABASE_URL = 'postgresql://summarize:summarize@localhost:5432/summarize_test_api';
+// TEST_DATABASE_URL lets parallel checkouts on one machine use separate databases.
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://summarize:summarize@localhost:5432/summarize_test_api';
 process.env.WEB_ORIGIN = 'http://localhost:5173';
 process.env.S3_ENDPOINT = 'http://localhost:9000';
 process.env.S3_REGION = 'us-east-1';

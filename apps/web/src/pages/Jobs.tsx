@@ -56,7 +56,7 @@ export default function Jobs() {
             {jobs.data?.items.length === 0 && <tr><td colSpan={8} className="p-3 text-muted">{t('jobs.none')}</td></tr>}
             {jobs.data?.items.map((j) => (
               <tr key={j.id}>
-                <td className="max-w-48 truncate p-2"><Link to={`/jobs/${j.id}`} className="underline">{j.document.filename}</Link></td>
+                <td className="max-w-48 truncate p-2"><Link to={`/jobs/${j.id}`} className="underline">{j.document.filename}</Link>{j.startedByAdmin && <span className="block text-xs text-muted">{t('job.startedBySupport')}</span>}</td>
                 <td className="p-2">{fmt.date(j.createdAt)}</td>
                 <td className="p-2">{methodLabel(j.options, methods.data)}</td>
                 <td className="p-2">{lengthLabel(j.options)}</td>

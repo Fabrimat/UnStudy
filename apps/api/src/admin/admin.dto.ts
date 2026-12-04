@@ -3,7 +3,7 @@ import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, NotEquals,
   ValidateBy, ValidateIf, ValidateNested,
 } from 'class-validator';
-import { JobSettingsDto } from '../jobs/jobs.dto';
+import { CreateJobDto, JobSettingsDto } from '../jobs/jobs.dto';
 import { PageQueryDto } from '../pagination';
 
 export const MAX_LANES = 8;
@@ -254,6 +254,14 @@ export class CreditsDto {
   @IsString()
   @Length(1, 200)
   note: string;
+}
+
+// --- jobs started for a user ---
+export class CreateUserJobDto extends CreateJobDto {
+  // free = admin grant (balance never moves), charge = the user's credits like a normal job
+  @IsOptional()
+  @IsIn(['free', 'charge'])
+  billing?: 'free' | 'charge';
 }
 
 // --- documents / jobs ---

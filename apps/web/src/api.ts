@@ -47,7 +47,7 @@ export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
 export type Job = {
   id: string; documentId: string; kind: 'analyze' | 'summarize'; options: Record<string, unknown>;
   status: JobStatus; progress: number; phase: string; credits: number; error: string | null;
-  createdAt: string; finishedAt: string | null;
+  createdAt: string; finishedAt: string | null; startedByAdmin: boolean;
 };
 export type Doc = {
   id: string; filename: string; sizeBytes: number; status: 'uploaded' | 'analyzed' | 'rejected';
@@ -255,6 +255,7 @@ export type AdminJob = {
   id: string; kind: 'analyze' | 'summarize'; status: JobStatus; phase: string; progress: number; credits: number; attempts: number;
   modelId: string | null; model: string | null; createdAt: string; finishedAt: string | null; durationMs: number | null;
   error: string | null; benchmarkId: string | null; user: { id: string; email: string }; document: { id: string; filename: string };
+  startedBy: { id: string; email: string } | null; billing: 'free' | 'charged' | null;
 };
 export type AdminJobDetail = AdminJob & {
   options: Record<string, unknown>; warnings: string[]; inputTokens: number | null; outputTokens: number | null;
@@ -397,4 +398,40 @@ export async function uploadFile(file: File) {
   const put = await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/pdf' } });
   if (!put.ok) throw new Error(t('api.uploadFailedStatus', { status: put.status }));
   await api(`/documents/${document.id}/uploaded`, { method: 'POST' });
+}
+
+// Admin acts for a user: upload a PDF into their account, then start a job they own (free = admin grant, charge = their credits).
+export type AdminBilling = 'free' | 'charge';
+export const useAdminUserMethods = (userId: string) =>
+  useQuery({ queryKey: ['admin', 'users', userId, 'methods'], queryFn: () => api<{ id: string; name: string }[]>(`/admin/users/${userId}/methods`) });
+export const useAdminUserDoc = (userId: string, docId?: string) =>
+  useQuery({
+    queryKey: ['admin', 'users', userId, 'documents', docId],
+    queryFn: () => api<Doc>(`/admin/users/${userId}/documents/${docId}`),
+    enabled: !!docId,
+    refetchInterval: (q) => (q.state.data?.status === 'uploaded' && !uploadFailed(q.state.data) ? 2000 : false),
+  });
+
+export function useAdminUploadForUser(userId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const { document, uploadUrl } = await api<{ document: Doc; uploadUrl: string }>(`/admin/users/${userId}/documents`, {
+        method: 'POST', body: JSON.stringify({ filename: file.name, sizeBytes: file.size }),
+      });
+      const put = await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/pdf' } });
+      if (!put.ok) throw new Error(t('api.uploadFailedStatus', { status: put.status }));
+      await api(`/admin/users/${userId}/documents/${document.id}/uploaded`, { method: 'POST' });
+      return document;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  });
+}
+
+export function useAdminStartJob(userId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) => api<Job>(`/admin/users/${userId}/jobs`, { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  });
 }

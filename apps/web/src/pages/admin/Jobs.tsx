@@ -37,7 +37,7 @@ export default function AdminJobs() {
         {jobs.data?.items.map((j) => (
           <tr key={j.id}>
             <td className="p-2"><Link to={`/admin/jobs/${j.id}`} className="underline">{fmtDate(j.createdAt)}</Link></td>
-            <td className="p-2">{j.kind}{j.benchmarkId && t('admin.common.labTag')}</td>
+            <td className="p-2">{j.kind}{j.benchmarkId && t('admin.common.labTag')}{j.startedBy && <span className="block text-xs text-gray-500" title={j.startedBy.email}>{t('admin.jobs.startedByTag', { email: j.startedBy.email })} · {t(j.billing === 'free' ? 'admin.jobs.billingFree' : 'admin.jobs.billingCharged')}</span>}</td>
             <td className={`p-2 ${j.status === 'failed' ? 'text-red-600' : ''}`}>{j.status === 'running' ? `${j.progress}%` : j.status}</td>
             <td className="p-2">{j.modelId ?? j.model ?? ''}</td><td className="p-2">{j.credits}</td><td className="p-2">{fmtDuration(j.durationMs)}</td>
             <td className="p-2"><Link to={`/admin/users/${j.user.id}`} className="underline">{j.user.email}</Link></td>
@@ -93,7 +93,10 @@ export function AdminJobPage() {
         <Field label={t('admin.common.user')}><Link className="underline" to={`/admin/users/${j.user.id}`}>{j.user.email}</Link></Field>
         <Field label={t('common.document')}><Link className="underline" to={`/admin/documents/${j.document.id}`}>{j.document.filename}</Link></Field>
         <Field label={t('common.model')}>{j.modelId ?? '—'}{j.model && <span className="font-mono text-xs"> ({j.model})</span>}</Field>
-        <Field label={t('admin.common.credits')}>{j.credits}</Field><Field label={t('admin.jobs.attempts')}>{j.attempts}</Field>
+        <Field label={t('admin.common.credits')}>{j.credits}</Field>
+        {j.startedBy && <Field label={t('admin.jobs.startedBy')}>{j.startedBy.email}</Field>}
+        {j.billing && <Field label={t('admin.jobs.billing')}>{t(j.billing === 'free' ? 'admin.jobs.billingFree' : 'admin.jobs.billingCharged')}</Field>}
+        <Field label={t('admin.jobs.attempts')}>{j.attempts}</Field>
         <Field label={t('admin.jobs.created')}>{fmtDate(j.createdAt)}</Field><Field label={t('admin.jobs.finished')}>{fmtDate(j.finishedAt)}</Field><Field label={t('admin.common.duration')}>{fmtDuration(j.durationMs)}</Field>
         <Field label={t('admin.common.tokensInOut')}>{fmtNum(j.inputTokens)} / {fmtNum(j.outputTokens)}</Field><Field label={t('admin.jobs.estCost')}>{fmtCost(j.costUsd)}</Field>
         {j.benchmarkId && <Field label={t('admin.common.lab')}><Link className="underline" to={`/admin/benchmarks/${j.benchmarkId}`}>{t('admin.jobs.openRun')}</Link></Field>}
