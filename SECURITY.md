@@ -7,3 +7,18 @@ Please **do not open a public issue** for a vulnerability. Report it privately t
 on this repository, with steps to reproduce and the impact you see. You will get an answer as soon as possible.
 
 Only the latest version on `main` is supported.
+
+## Support access
+
+Admins can sign in as a user ("Sign in as this user" on the admin user page) to see the app exactly as that user does.
+
+- A support session lasts at most 30 minutes. It rides on a second httpOnly cookie that only works together with the
+  admin's own session: logging the admin out, demoting them or a session cookie from anyone else ends it.
+  The admin's session itself is never replaced, and no new session is ever created from a support session.
+- Admins cannot be impersonated, nested support sessions are refused and every admin page answers 404 meanwhile.
+- Reads are allowed. Writes are denied by default and only ordinary account actions are opened up (documents,
+  summaries, methods, preferences). Deleting the account, accepting legal terms, payments and anything about how the
+  user signs in are always refused.
+- Every start, end, allowed change and refused attempt is written to an append-only audit log (who, which user, method,
+  path and status, never request bodies), which admins can read under Admin > Audit log.
+- The user is not notified by email.
