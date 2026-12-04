@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { CreditsModule } from '../credits/credits.module';
+import { DocumentsModule } from '../documents/documents.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { StorageModule } from '../storage/storage.module';
 import { AdminDataController } from './admin-data.controller';
@@ -14,11 +15,12 @@ import { LabPresetsService } from './lab-presets.service';
 import { ModelsAdminService } from './models.service';
 import { ProvidersAdminService } from './providers.service';
 import { StatsService } from './stats.service';
+import { UserJobsAdminService } from './user-jobs.admin.service';
 import { UsersAdminService } from './users.service';
 
 @Module({
-  imports: [AuthModule, CreditsModule, JobsModule, StorageModule],
+  imports: [AuthModule, CreditsModule, DocumentsModule, JobsModule, StorageModule],
   controllers: [AdminController, AdminUsersController, AdminDataController],
-  providers: [AdminGuard, BenchmarksService, ModelsAdminService, ProvidersAdminService, UsersAdminService, DocumentsAdminService, JobsAdminService, StatsService, LabPresetsService],
+  providers: [AdminGuard, BenchmarksService, ModelsAdminService, ProvidersAdminService, UsersAdminService, UserJobsAdminService, DocumentsAdminService, JobsAdminService, StatsService, LabPresetsService],
 })
 export class AdminModule {}

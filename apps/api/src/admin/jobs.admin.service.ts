@@ -9,10 +9,11 @@ import { jobCost, usageByJob } from './usage';
 
 export const jobInclude = {
   user: { select: { id: true, email: true } },
+  startedBy: { select: { id: true, email: true } },
   document: { select: { id: true, filename: true } },
 } satisfies Prisma.JobInclude;
 
-type JobRow = Job & { user: { id: string; email: string }; document: { id: string; filename: string } };
+type JobRow = Job & { user: { id: string; email: string }; document: { id: string; filename: string }; startedBy: { id: string; email: string } | null };
 
 // Summary shape shared by the jobs list and the document detail.
 export const jobSummary = (j: JobRow) => ({
@@ -20,6 +21,8 @@ export const jobSummary = (j: JobRow) => ({
   modelId: (j.options as { modelId?: string }).modelId ?? null,
   model: j.model, createdAt: j.createdAt, finishedAt: j.finishedAt, durationMs: j.durationMs, error: j.error, benchmarkId: j.benchmarkId,
   user: j.user, document: j.document,
+  // Admin-started jobs: who, and whether the owner's credits were charged (free = admin grant, credits stay 0).
+  startedBy: j.startedBy, billing: j.startedById ? (j.credits > 0 ? 'charged' : 'free') : null,
 });
 
 @Injectable()
