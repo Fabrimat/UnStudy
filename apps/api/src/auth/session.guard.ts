@@ -57,15 +57,18 @@ export class SessionGuard implements CanActivate {
     const flag = (key: string) => this.reflector.getAllAndOverride<boolean>(key, [ctx.getHandler(), ctx.getClass()]);
     const safe = SAFE_METHODS.has(req.method);
     // Before the legal gate, so a denied attempt is always audited (interceptors do not run when a guard throws).
-    if (p.impersonation && !safe && !flag('allowWhileImpersonating')) {
-      await this.impersonation.audit({
-        actorId: p.actor!.id, subjectId: p.user.id, impersonationId: p.impersonation.id, action: 'impersonation.denied',
-        method: req.method, path: routePath(req), status: 403,
+    const audit = (action: 'impersonation.denied' | 'impersonation.write', detail?: string) =>
+      this.impersonation.audit({
+        actorId: p.actor!.id, subjectId: p.user.id, impersonationId: p.impersonation!.id, action, method: req.method, path: routePath(req), status: 403, detail,
       });
+    if (p.impersonation && !safe && !flag('allowWhileImpersonating')) {
+      await audit('impersonation.denied');
       throw new ForbiddenException({ statusCode: 403, code: 'forbidden_while_impersonating', message: 'Not available while signed in as this user' });
     }
     // An admin cannot accept for the user, so reads skip the legal gate to keep the account viewable; writes keep it.
     if (!flag('allowPendingLegal') && !(p.impersonation && safe) && (await this.legal.pending(p.user.id)).length) {
+      // An allowed write that the legal gate refuses: still one write row (the interceptor will not run).
+      if (p.impersonation) await audit('impersonation.write', 'legal_acceptance_required');
       throw new ForbiddenException({ code: 'legal_acceptance_required' });
     }
     req.user = p.user;

@@ -292,7 +292,7 @@ export default {
     audit: {
       intro: 'Every support session: when an admin signed in as a user, each change they made or tried to make, and when they left.',
       action: 'Action', allActions: 'All actions', method: 'Method', path: 'Path', detail: 'Detail', none: 'No entries.',
-      actions: { start: 'Signed in as user', end: 'Returned', write: 'Change', denied: 'Refused' },
+      actions: { start: 'Signed in as user', end: 'Ended', write: 'Change', denied: 'Refused' },
     },
     users: {
       search: 'Search by email or name…', email: 'Email', registered: 'Registered', lastActive: 'Last active', none: 'No users found.',

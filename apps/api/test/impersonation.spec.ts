@@ -139,6 +139,25 @@ describe('admin impersonation', () => {
     expect((await send('post', both, '/methods', { name: 'x', instructions: 'y' }).expect(403)).body.code).toBe('legal_acceptance_required');
     expect((await send('post', both, '/me/legal/accept', { documents: [{ kind: 'terms', version: 1 }] }).expect(403)).body.code).toBe('forbidden_while_impersonating');
     expect(await prisma.legalAcceptance.count({ where: { userId: u.user.id } })).toBe(0);
+    expect((await audit()).map((r) => [r.action, r.path, r.status, r.detail])).toEqual([
+      ['impersonation.start', null, null, null],
+      ['impersonation.write', '/api/methods', 403, 'legal_acceptance_required'],
+      ['impersonation.denied', '/api/me/legal/accept', 403, null],
+    ]);
+  });
+
+  it('a new login in the same browser ends the support session', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const { both, id } = await impersonate(a, u.user.id);
+    const token = 'login-token-while-impersonating';
+    await prisma.magicLinkToken.create({ data: { tokenHash: sha256(token), email: 'admin@x.com', expiresAt: new Date(Date.now() + 60_000) } });
+    const res = await send('post', both, '/auth/magic-link/verify', { token }).expect(204);
+    expect(impCookie(res)).toMatch(/^imp=;/);
+    const sid = ([] as string[]).concat(res.headers['set-cookie']).find((c) => c.startsWith('sid='))!.split(';')[0];
+    expect(sid).not.toBe(a.cookie);
+    expect(await prisma.impersonation.findUniqueOrThrow({ where: { id } })).toMatchObject({ endReason: 'login', endedAt: expect.any(Date) });
+    expect((await get(sid, '/me').expect(200)).body).toMatchObject({ id: a.user.id, impersonation: null });
   });
 
   it('fails closed on an expired impersonation: 401, cookie cleared, ended and audited once', async () => {

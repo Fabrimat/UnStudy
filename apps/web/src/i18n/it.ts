@@ -295,7 +295,7 @@ const it: DeepStrings<typeof en> = {
     audit: {
       intro: "Ogni sessione di assistenza: quando un admin ha effettuato l'accesso come un utente, ogni modifica fatta o tentata e quando è uscito.",
       action: 'Azione', allActions: 'Tutte le azioni', method: 'Metodo', path: 'Percorso', detail: 'Dettaglio', none: 'Nessuna voce.',
-      actions: { start: 'Accesso come utente', end: 'Rientro', write: 'Modifica', denied: 'Rifiutata' },
+      actions: { start: 'Accesso come utente', end: 'Terminata', write: 'Modifica', denied: 'Rifiutata' },
     },
     users: {
       search: 'Cerca per email o nome…', email: 'Email', registered: 'Registrato', lastActive: 'Ultima attività', none: 'Nessun utente trovato.',
