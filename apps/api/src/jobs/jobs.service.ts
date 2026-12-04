@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Document, Prisma, User } from '@summarize/db';
 import { CatalogService } from '../catalog/catalog.service';
-import { creditsForJob } from '../credits/credits';
+import { creditsForJob, FREE_JOB_NOTE } from '../credits/credits';
 import { LedgerService } from '../credits/ledger.service';
 import { page } from '../pagination';
 import { PrismaService } from '../prisma.service';
@@ -73,9 +73,9 @@ export class JobsService {
       }
       const job = await tx.job.create({ data: { userId: user.id, documentId, kind: 'summarize', options, credits: free ? 0 : credits, startedById: startedBy?.id } });
       if (free) {
-        await tx.creditLedger.create({ data: { userId: user.id, type: 'grant', amount: credits, jobId: job.id, adminId: startedBy!.id, note: 'Free summary started by an administrator' } });
+        await tx.creditLedger.create({ data: { userId: user.id, type: 'grant', amount: credits, jobId: job.id, adminId: startedBy!.id, note: FREE_JOB_NOTE } });
       }
-      await tx.creditLedger.create({ data: { userId: user.id, type: 'reserve', amount: -credits, jobId: job.id } });
+      await tx.creditLedger.create({ data: { userId: user.id, type: 'reserve', amount: -credits, jobId: job.id, ...(free && { note: FREE_JOB_NOTE }) } });
       cost = credits;
       return toJobDto(job);
     });

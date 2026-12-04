@@ -134,6 +134,18 @@ def test_failed_summary_retries_once_then_refunds(conn, storage, settings, monke
     assert balance(conn, user) == 3
 
 
+def test_free_summary_failure_says_nothing_was_refunded(conn, storage, settings, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    user, _, job_id = seed(conn, storage, TEXT_PDF, kind="summarize", doc_status="analyzed", credits=0)
+    run_one(conn, storage, settings, "summarize", BrokenClient())
+    run_one(conn, storage, settings, "summarize", BrokenClient())
+    row = job(conn, job_id)
+    assert (row["status"], row["error"]) == ("failed", db.SUMMARY_ERROR_FREE)
+    assert "refunded" not in row["error"]
+    assert balance(conn, user) == 0
+    assert conn.execute('SELECT count(*) AS n FROM "CreditLedger" WHERE "jobId" = %s', (job_id,)).fetchone()["n"] == 0
+
+
 def test_summarize_fails_immediately_if_file_changed_after_pricing(conn, storage, settings):
     # Document.words (frozen at analyze time / used to price the job) no longer matches what the
     # stored PDF actually yields -> the swapped-file credit bypass (F1). Must fail with no retry,

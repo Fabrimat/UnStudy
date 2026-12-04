@@ -127,6 +127,24 @@ describe('admin starts jobs for users', () => {
     await post(a.cookie, `/admin/users/${u.user.id}/documents`, { filename: 'a.pdf', sizeBytes: 5 }).expect(409);
   });
 
+  it('leaves free jobs out of the spent/granted stats (user and admin), even after the job is deleted; charged jobs count', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    await prisma.creditLedger.create({ data: { userId: u.user.id, type: 'grant', amount: 10 } });
+    const d = await doc(u.user.id);
+    const url = `/admin/users/${u.user.id}/jobs`;
+    const free = await post(a.cookie, url, { documentId: d.id, ...SETTINGS }).expect(201);
+    await prisma.job.update({ where: { id: free.body.id }, data: { status: 'done' } });
+    await http().delete(`/api/jobs/${free.body.id}`).set('Origin', ORIGIN).set('Cookie', u.cookie).expect(204); // unlinks the ledger rows
+    const mine = () => get(u.cookie, '/me/stats').then((r) => r.body.creditsSpent);
+    const totals = () => get(a.cookie, '/admin/stats').then((r) => r.body.totals);
+    expect(await mine()).toBe(0);
+    expect(await totals()).toMatchObject({ creditsGranted: 10, creditsSpent: 0, creditsOutstanding: 10 });
+    await post(a.cookie, url, { documentId: d.id, billing: 'charge', ...SETTINGS }).expect(201);
+    expect(await mine()).toBe(3);
+    expect(await totals()).toMatchObject({ creditsGranted: 10, creditsSpent: 3, creditsOutstanding: 7 });
+  });
+
   it('lets an admin start a job for themselves, still marked', async () => {
     const a = await admin();
     const d = await doc(a.user.id);

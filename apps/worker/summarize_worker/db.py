@@ -13,6 +13,8 @@ from .config import ModelEntry, Provider
 
 MAX_ATTEMPTS = 2
 SUMMARY_ERROR = "Summary generation failed. Your credits have been refunded."
+# credits = 0: admin-started free summary, nothing was reserved from the user so nothing is refunded
+SUMMARY_ERROR_FREE = "Summary generation failed. No credits were charged."
 ANALYZE_ERROR = "Could not read this PDF."
 
 log = logging.getLogger(__name__)
@@ -151,11 +153,11 @@ def _fail(conn, job_id, attempts: int | None = None, model: str | None = None, d
     # attempts=None (recover_stale): the row is already locked FOR UPDATE and its own current
     # attempts was just read in the same transaction, so no fencing is needed there.
     fence = ' AND attempts = %s' if attempts is not None else ''
-    params = (detail, SUMMARY_ERROR, ANALYZE_ERROR, model, job_id) + ((attempts,) if attempts is not None else ())
+    params = (detail, SUMMARY_ERROR_FREE, SUMMARY_ERROR, ANALYZE_ERROR, model, job_id) + ((attempts,) if attempts is not None else ())
     row = conn.execute(
         f"""UPDATE "Job" SET status = 'failed', phase = 'failed', "finishedAt" = now(),
                   error = COALESCE(%s::text || ' (during: ' || COALESCE(phase, '?') || ')',
-                                   CASE WHEN kind = 'summarize' THEN %s ELSE %s END), {_TOTALS},
+                                   CASE WHEN kind = 'summarize' THEN (CASE WHEN credits = 0 THEN %s ELSE %s END) ELSE %s END), {_TOTALS},
                   model = COALESCE(%s, model)
            WHERE id = %s AND status = 'running'{fence}
            RETURNING id, "userId", "documentId", kind, credits""", params).fetchone()

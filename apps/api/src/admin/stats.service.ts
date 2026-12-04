@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CatalogService } from '../catalog/catalog.service';
+import { FREE_JOB_NOTE, notFreeJob } from '../credits/credits';
 import { PrismaService } from '../prisma.service';
 import { ModelUsageRow, priceEntry, totalCost, windowDays } from './stats.util';
 import { tokensCost } from './usage';
@@ -41,7 +42,7 @@ export class StatsService {
       this.prisma.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT "userId")::int AS n FROM "Session" WHERE "createdAt" >= ${since30}::timestamp`,
       this.prisma.document.count(),
       this.prisma.job.groupBy({ by: ['status'], where: summarizeJobs, orderBy: { status: 'asc' }, _count: { _all: true } }),
-      this.prisma.creditLedger.groupBy({ by: ['type'], orderBy: { type: 'asc' }, _sum: { amount: true } }),
+      this.prisma.creditLedger.groupBy({ by: ['type'], where: notFreeJob, orderBy: { type: 'asc' }, _sum: { amount: true } }),
       this.modelUsage('1970-01-01T00:00:00.000Z'),
       this.modelUsage(`${start}T00:00:00.000Z`),
       this.prisma.$queryRaw<SeriesRow[]>`
@@ -61,7 +62,7 @@ export class StatsService {
           SELECT date_trunc('day', "createdAt")::date AS day,
                  COALESCE(-SUM(amount) FILTER (WHERE type IN ('reserve', 'refund', 'charge')), 0)::float8 AS spent,
                  COALESCE(SUM(amount) FILTER (WHERE type = 'purchase'), 0)::float8 AS purchased
-          FROM "CreditLedger" WHERE "createdAt" >= ${start}::date GROUP BY 1),
+          FROM "CreditLedger" WHERE "createdAt" >= ${start}::date AND note IS DISTINCT FROM ${FREE_JOB_NOTE} GROUP BY 1),
         tk AS (
           SELECT date_trunc('day', "createdAt")::date AS day,
                  COALESCE(SUM("inputTokens"), 0)::float8 AS i, COALESCE(SUM("outputTokens"), 0)::float8 AS o

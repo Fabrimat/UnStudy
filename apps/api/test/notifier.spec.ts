@@ -52,6 +52,16 @@ describe('job notifier', () => {
       expect(sent).toHaveLength(1);
     });
 
+    it('does not claim a refund for a free (admin-started) summary', async () => {
+      const { user } = await loginAs(app, 'ada@x.com');
+      const d = await doc(user.id, new Date(), 'Report.pdf');
+      await job(user.id, d.id, { credits: 0 });
+      await notifier.run();
+      expect(sent).toHaveLength(1);
+      expect(sent[0].text).toContain('No credits were charged');
+      expect(sent[0].text).not.toContain('refunded');
+    });
+
     it('skips lab lanes, analyze jobs and old failures', async () => {
       const { user } = await loginAs(app, 'ada@x.com');
       const d = await doc(user.id);

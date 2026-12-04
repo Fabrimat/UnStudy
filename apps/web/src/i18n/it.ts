@@ -151,6 +151,7 @@ const it: DeepStrings<typeof en> = {
     cost: 'Costo',
     startedBy: 'Avviato da',
     startedBySupport: 'Avviato dal supporto',
+    support: 'Supporto',
     back: 'Torna alla dashboard',
   },
   jobs: {
@@ -266,7 +267,7 @@ const it: DeepStrings<typeof en> = {
       confirmReset: 'Scartare il testo personalizzato e tornare a quello predefinito?',
       default: 'Predefinito',
       custom: 'Personalizzato',
-      names: { magic_link: 'Link di accesso', purchase_receipt: 'Ricevuta di acquisto', job_failed: 'Riassunto fallito' },
+      names: { magic_link: 'Link di accesso', purchase_receipt: 'Ricevuta di acquisto', job_failed: 'Riassunto fallito', job_failed_free: 'Riassunto fallito (gratuito)' },
     },
     legal: {
       kind: 'Documento',

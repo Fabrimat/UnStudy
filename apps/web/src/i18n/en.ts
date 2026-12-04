@@ -148,6 +148,7 @@ export default {
     cost: 'Cost',
     startedBy: 'Started by',
     startedBySupport: 'Started by support',
+    support: 'Support',
     back: 'Back to dashboard',
   },
   jobs: {
@@ -263,7 +264,7 @@ export default {
       confirmReset: 'Discard the custom text and go back to the default?',
       default: 'Default',
       custom: 'Custom',
-      names: { magic_link: 'Login link', purchase_receipt: 'Purchase receipt', job_failed: 'Failed summary' },
+      names: { magic_link: 'Login link', purchase_receipt: 'Purchase receipt', job_failed: 'Failed summary', job_failed_free: 'Failed summary (free)' },
     },
     legal: {
       kind: 'Document',

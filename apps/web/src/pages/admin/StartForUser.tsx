@@ -30,7 +30,8 @@ export function StartForUser({ userId, email }: { userId: string; email: string 
   const d = doc.data;
   const ready = d?.status === 'analyzed' && !!d.words;
   const cost = ready ? creditsForJob(d.words!, modelId?.multiplier) : 0;
-  const pickable = docs.data?.items ?? [];
+  // A deleted source file would 409 at start.
+  const pickable = (docs.data?.items ?? []).filter((p) => !p.fileDeletedAt);
 
   function choose(file: File | undefined) {
     if (file) upload.mutate(file, { onSuccess: (created) => setDocId(created.id) });

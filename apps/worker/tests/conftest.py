@@ -8,7 +8,8 @@ from psycopg.rows import dict_row
 from summarize_worker.config import ModelEntry, Provider, Settings
 from summarize_worker.storage import Storage
 
-TEST_DB = "postgresql://summarize:summarize@localhost:5432/summarize_test_worker"
+# TEST_WORKER_DATABASE_URL: parallel checkouts on one machine use separate databases.
+TEST_DB = os.environ.get("TEST_WORKER_DATABASE_URL", "postgresql://summarize:summarize@localhost:5432/summarize_test_worker")
 
 
 @pytest.fixture(scope="session")
