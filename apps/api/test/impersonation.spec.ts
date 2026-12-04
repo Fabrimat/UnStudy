@@ -3,6 +3,7 @@ import request from 'supertest';
 import { ImpersonationService } from '../src/auth/impersonation.service';
 import { sha256 } from '../src/auth/tokens';
 import { PrismaService } from '../src/prisma.service';
+import { AccountService } from '../src/auth/account.service';
 import { createApp, loginAs, ORIGIN, resetDb } from './helpers';
 
 const UUID = '00000000-0000-4000-8000-000000000000';
@@ -68,7 +69,7 @@ describe('admin impersonation', () => {
     const started = await send('post', a.cookie, `/admin/users/${u.user.id}/impersonate`).expect(204);
     const set = impCookie(started)!;
     expect(set).toMatch(/HttpOnly/);
-    expect(set).toMatch(/Max-Age=1800/);
+    expect(set).not.toMatch(/Max-Age|Expires/i); // browser-session cookie: the server alone decides expiry
     expect(set).toMatch(/SameSite=Lax/);
     expect(([] as string[]).concat(started.headers['set-cookie']).some((c) => c.startsWith('sid='))).toBe(false); // the admin session is untouched
     const both = `${a.cookie}; ${set.split(';')[0]}`;
@@ -199,14 +200,49 @@ describe('admin impersonation', () => {
     expect((await prisma.impersonation.findUniqueOrThrow({ where: { id } })).endedAt).toBeNull(); // only the owning session can end it
     await get(both, '/me').expect(200);
 
+  });
+
+  it('ends an impersonation for good once the admin or the user no longer qualifies', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const ended = async (id: string) => (await prisma.impersonation.findUniqueOrThrow({ where: { id } })).endReason;
+
+    const demoted = await impersonate(a, u.user.id);
     await prisma.user.update({ where: { id: a.user.id }, data: { role: 'user' } });
-    await get(both, '/me').expect(401);
+    await get(demoted.both, '/me').expect(401);
+    expect(await ended(demoted.id)).toBe('invalidated');
     await prisma.user.update({ where: { id: a.user.id }, data: { role: 'admin' } });
-    await get(both, '/me').expect(200);
+    await get(demoted.both, '/me').expect(401); // re-promoting does not revive it
+
+    const promoted = await impersonate(a, u.user.id);
     await prisma.user.update({ where: { id: u.user.id }, data: { role: 'admin' } });
-    await get(both, '/me').expect(401);
-    await prisma.user.update({ where: { id: u.user.id }, data: { role: 'user', deletedAt: new Date() } });
-    await get(both, '/me').expect(401);
+    await get(promoted.both, '/me').expect(401);
+    expect(await ended(promoted.id)).toBe('invalidated');
+    await prisma.user.update({ where: { id: u.user.id }, data: { role: 'user' } });
+
+    const deleted = await impersonate(a, u.user.id);
+    await prisma.user.update({ where: { id: u.user.id }, data: { deletedAt: new Date() } });
+    await get(deleted.both, '/me').expect(401);
+    await get(deleted.both, '/me').expect(401);
+    expect(await ended(deleted.id)).toBe('invalidated');
+    expect((await audit()).filter((r) => r.action === 'impersonation.end').map((r) => [r.impersonationId, r.detail])).toEqual([
+      [demoted.id, 'invalidated'], [promoted.id, 'invalidated'], [deleted.id, 'invalidated'],
+    ]);
+  });
+
+  it('account deletion of the admin or of the user ends live impersonations first, keeping the rows', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const v = await loginAs(app, 'v@x.com');
+    const ofU = await impersonate(a, u.user.id);
+    await send('delete', u.cookie, '/me', { confirm: 'u@x.com' }).expect(204);
+    expect(await prisma.impersonation.findUniqueOrThrow({ where: { id: ofU.id } })).toMatchObject({ endReason: 'account_deleted' });
+    const byA = await impersonate(a, v.user.id);
+    await app.get(AccountService).delete(await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } }));
+    expect(await prisma.impersonation.findUniqueOrThrow({ where: { id: byA.id } })).toMatchObject({ endReason: 'account_deleted' });
+    await get(byA.both, '/me').expect(401);
+    const ends = (await audit()).filter((r) => r.action === 'impersonation.end');
+    expect(ends.map((r) => [r.impersonationId, r.detail])).toEqual([[ofU.id, 'account_deleted'], [byA.id, 'account_deleted']]);
   });
 
   it('ends with the admin session: logout of the real session kills it', async () => {
@@ -216,9 +252,9 @@ describe('admin impersonation', () => {
     await send('post', a.cookie, '/auth/logout').expect(204);
     expect((await get(both, '/me').expect(401)).body.code).toBe('impersonation_ended');
     await get(a.cookie, '/me').expect(401);
-    expect(await prisma.impersonation.findUnique({ where: { id } })).toBeNull(); // cascaded with the session
+    expect(await prisma.impersonation.findUniqueOrThrow({ where: { id } })).toMatchObject({ endReason: 'logout' }); // kept, not cascaded
     const end = (await audit()).find((r) => r.action === 'impersonation.end')!;
-    expect(end).toMatchObject({ detail: 'logout', impersonationId: null, actorId: a.user.id, subjectId: u.user.id });
+    expect(end).toMatchObject({ detail: 'logout', impersonationId: id, actorId: a.user.id, subjectId: u.user.id });
   });
 
   it('logout while impersonating ends only the impersonation', async () => {
@@ -295,6 +331,34 @@ describe('admin impersonation', () => {
     expect(res.status).toBe(200);
     expect(String(res.body)).toContain(`"id":"${job.id}"`);
     expect(Date.now() - started).toBeLessThan(5000); // closed on the first tick after the end, not left open
+  });
+
+  // Real browser behaviour: a cookie jar that drops cookies when their Max-Age/Expires passes. imp has neither, so after
+  // the row expires the browser still presents it and gets the fail-closed 401, never a silent fall back to the admin.
+  it('a browser keeps the imp cookie past expiry and gets 401, not the admin identity', async () => {
+    const a = await admin();
+    const u = await loginAs(app, 'u@x.com');
+    const browser = request.agent(app.getHttpServer());
+    browser.jar.setCookie(`${a.cookie}; Path=/`, '127.0.0.1', '/');
+    await browser.post(`/api/admin/users/${u.user.id}/impersonate`).set('Origin', ORIGIN).expect(204);
+    const id = (await prisma.impersonation.findFirstOrThrow()).id;
+    await prisma.impersonation.update({ where: { id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    const res = await browser.patch('/api/me/preferences').set('Origin', ORIGIN).send({ language: 'it' }).expect(401);
+    expect(res.body.code).toBe('impersonation_ended');
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } })).preferences).toEqual({});
+    expect(await prisma.impersonation.findUniqueOrThrow({ where: { id } })).toMatchObject({ endReason: 'expired' });
+    expect((await browser.get('/api/me').expect(200)).body).toMatchObject({ id: a.user.id, impersonation: null }); // imp cleared by the 401
+  });
+
+  it('throttles impersonation starts per IP', async () => {
+    const fresh = await createApp(); // own throttler storage
+    try {
+      const a = await admin();
+      for (let i = 0; i < 20; i++) await request(fresh.getHttpServer()).post(`/api/admin/users/${a.user.id}/impersonate`).set('Origin', ORIGIN).set('Cookie', a.cookie).expect(400);
+      await request(fresh.getHttpServer()).post(`/api/admin/users/${a.user.id}/impersonate`).set('Origin', ORIGIN).set('Cookie', a.cookie).expect(429);
+    } finally {
+      await fresh.close();
+    }
   });
 
   it('keeps the origin check on start and stop', async () => {

@@ -42,6 +42,25 @@ describe('ImpersonationBanner', () => {
     expect(qc.getQueryData(['me'])).toBeUndefined();
   });
 
+  it('at expiry clears the cache and reloads into the admin console', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2030-01-01T10:00:00.000Z'));
+      const qc = new QueryClient();
+      const clear = vi.spyOn(qc, 'clear');
+      const go = vi.fn();
+      render(<QueryClientProvider client={qc}><ImpersonationBanner me={impersonating} go={go} /></QueryClientProvider>); // expires 10:30
+      vi.advanceTimersByTime(29 * 60_000);
+      expect(go).not.toHaveBeenCalled();
+      expect(clear).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60_000);
+      expect(go).toHaveBeenCalledWith('/admin');
+      expect(clear).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('stays put and shows the error when stopping fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ message: 'Bad origin' }), { status: 403 })));
     const { go } = renderBanner(impersonating);

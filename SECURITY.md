@@ -13,7 +13,10 @@ Only the latest version on `main` is supported.
 Admins can sign in as a user ("Sign in as this user" on the admin user page) to see the app exactly as that user does.
 
 - A support session lasts at most 30 minutes. It rides on a second httpOnly cookie that only works together with the
-  admin's own session: logging the admin out, demoting them or a session cookie from anyone else ends it.
+  admin's own session: logging the admin out, demoting them or a session cookie from anyone else ends it. The cookie
+  has no expiry of its own; the server decides when the session is over and then refuses it (and the page reloads
+  into the admin console), so an expired support session never silently turns back into the admin's identity.
+  Account deletion of either side ends it too. Support sessions are never deleted, so the audit log always points at them.
   The admin's session itself is never replaced, and no new session is ever created from a support session.
 - Admins cannot be impersonated, nested support sessions are refused and every admin page answers 404 meanwhile.
 - Reads are allowed. Writes are denied by default and only ordinary account actions are opened up (documents,

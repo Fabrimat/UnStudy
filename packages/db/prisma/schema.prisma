@@ -109,29 +109,28 @@ model MagicLinkToken {
 
 /// id = sha256 of the cookie value; the raw token is never stored.
 model Session {
-  id             String          @id
-  userId         String          @db.Uuid
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt      DateTime
-  createdAt      DateTime        @default(now())
-  impersonations Impersonation[]
+  id        String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }
 
 /// Admin support access ("sign in as user"). id = sha256 of the `imp` cookie value. Never a Session row:
-/// lastActiveAt is derived from Session.createdAt. Deleting the admin's session (logout) deletes it too.
+/// lastActiveAt is derived from Session.createdAt. Rows are never deleted (the audit trail points at them): logout and
+/// account deletion end live rows first, and a row whose admin session is gone simply no longer resolves.
 model Impersonation {
   id             String     @id
   actorId        String     @db.Uuid
   actor          User       @relation("ImpersonationActor", fields: [actorId], references: [id])
   subjectId      String     @db.Uuid
   subject        User       @relation("ImpersonationSubject", fields: [subjectId], references: [id])
-  /// the admin's own Session.id; the `imp` cookie only works together with that `sid`
+  /// sha256 of the admin's own `sid` (a Session.id, deliberately no FK); the `imp` cookie only works together with that `sid`
   actorSessionId String
-  actorSession   Session    @relation(fields: [actorSessionId], references: [id], onDelete: Cascade)
   createdAt      DateTime   @default(now())
   expiresAt      DateTime
   endedAt        DateTime?
-  /// returned | expired | logout | login
+  /// returned | expired | logout | login | invalidated | account_deleted
   endReason      String?
   audit          AuditLog[]
 
@@ -149,7 +148,8 @@ model AuditLog {
   subject         User           @relation("AuditSubject", fields: [subjectId], references: [id])
   impersonationId String?
   impersonation   Impersonation? @relation(fields: [impersonationId], references: [id], onDelete: SetNull)
-  /// impersonation.start | impersonation.end | impersonation.write | impersonation.denied
+  /// impersonation.start | impersonation.end | impersonation.write (before a change runs) | impersonation.result (its status)
+  /// | impersonation.read (summary content/download) | impersonation.denied
   action          String
   method          String?
   /// request path without the query string

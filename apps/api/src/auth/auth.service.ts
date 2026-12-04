@@ -99,17 +99,22 @@ export class AuthService {
   async principal(sidToken?: string, impToken?: string): Promise<Principal | null> {
     const user = await this.userForSession(sidToken);
     if (!impToken) return user ? { user } : null;
-    const row = await this.prisma.impersonation.findUnique({ where: { id: sha256(impToken) }, include: { subject: true } });
+    const row = await this.prisma.impersonation.findUnique({ where: { id: sha256(impToken) }, include: { subject: true, actor: true } });
     if (!row) throw new ImpersonationEnded();
     if (!row.endedAt && row.expiresAt <= new Date()) {
       await this.impersonation.end(row, 'expired');
+      throw new ImpersonationEnded();
+    }
+    // The admin lost the role or the account, or the user was deleted or became an admin: the row is dead for good.
+    if (!row.endedAt && (row.actor.deletedAt || row.actor.role !== 'admin' || row.subject.deletedAt || row.subject.role === 'admin')) {
+      await this.impersonation.end(row, 'invalidated');
       throw new ImpersonationEnded();
     }
     const valid =
       !row.endedAt && !!user && !!sidToken && row.actorSessionId === sha256(sidToken) && row.actorId === user.id && user.role === 'admin' &&
       !row.subject.deletedAt && row.subject.role !== 'admin';
     if (!valid) throw new ImpersonationEnded();
-    const { subject, ...impersonation } = row;
+    const { subject, actor: _actor, ...impersonation } = row;
     return { user: subject, actor: user, impersonation };
   }
 

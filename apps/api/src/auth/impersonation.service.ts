@@ -7,11 +7,13 @@ import { randomToken, sha256 } from './tokens';
 
 export const IMPERSONATION_COOKIE = 'imp';
 export const IMPERSONATION_TTL_MS = 30 * 60_000;
+// A browser-session cookie, no maxAge: the server is the only authority on expiry. With maxAge = TTL the browser would
+// drop the cookie exactly when the row expires and the next request would arrive as the admin while the tab still shows
+// the user's account; kept, the expired token hits the 401 + clear + end + audit path instead.
 export const impersonationCookieOptions = (): CookieOptions => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
-  maxAge: IMPERSONATION_TTL_MS,
   path: '/',
 });
 
@@ -65,12 +67,13 @@ export class ImpersonationService {
   }
 
   // Ends a live row once (endedAt: null in the where makes it idempotent under concurrency) and audits the end.
-  async end(imp: Pick<Impersonation, 'id' | 'actorId' | 'subjectId'>, reason: string) {
-    const ended = await this.prisma.$transaction(async (tx) => {
+  async end(imp: Pick<Impersonation, 'id' | 'actorId' | 'subjectId'>, reason: string, db?: Prisma.TransactionClient) {
+    const run = async (tx: Prisma.TransactionClient) => {
       const { count } = await tx.impersonation.updateMany({ where: { id: imp.id, endedAt: null }, data: { endedAt: new Date(), endReason: reason } });
       if (count) await this.audit({ actorId: imp.actorId, subjectId: imp.subjectId, impersonationId: imp.id, action: 'impersonation.end', detail: reason }, tx);
       return count === 1;
-    });
+    };
+    const ended = db ? await run(db) : await this.prisma.$transaction(run);
     if (ended) this.logger.warn(`end (${reason}): admin ${imp.actorId} as user ${imp.subjectId}`);
     return ended;
   }
@@ -84,10 +87,16 @@ export class ImpersonationService {
     return this.end(row, reason);
   }
 
-  // Before an admin session is deleted (logout): the cascade would otherwise drop live rows without an end record.
+  // Before an admin session is deleted (logout): its live rows get an explicit end record.
   async endAllForSession(sessionId: string, reason: string) {
     const live = await this.prisma.impersonation.findMany({ where: { actorSessionId: sessionId, endedAt: null } });
     for (const row of live) await this.end(row, reason);
+  }
+
+  // Account deletion: every live row where the user is the admin or the impersonated user ends first (inside its transaction).
+  async endAllForUser(userId: string, reason: string, tx: Prisma.TransactionClient) {
+    const live = await tx.impersonation.findMany({ where: { endedAt: null, OR: [{ actorId: userId }, { subjectId: userId }] } });
+    for (const row of live) await this.end(row, reason, tx);
   }
 
   list(q: AuditFilter) {

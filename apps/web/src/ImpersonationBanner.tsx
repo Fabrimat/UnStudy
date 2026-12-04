@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Me, stopImpersonation } from './api';
 import { fmt, t } from './i18n';
 
@@ -9,6 +9,18 @@ export default function ImpersonationBanner({ me, go = (url: string) => window.l
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const expiresAt = me.impersonation?.expiresAt;
+  // At expiry nothing of the user's account may stay on screen: drop the cache and reload into the admin console
+  // (the server ends the row and clears the cookie on the next request).
+  useEffect(() => {
+    if (!expiresAt) return;
+    // setTimeout fires at once past 2^31-1 ms, so the delay is clamped (a support session is 30 minutes anyway).
+    const timer = setTimeout(() => {
+      qc.clear();
+      go('/admin');
+    }, Math.min(2 ** 31 - 1, Math.max(0, new Date(expiresAt).getTime() - Date.now())));
+    return () => clearTimeout(timer);
+  }, [expiresAt, qc, go]);
   if (!me.impersonation) return null;
 
   async function back() {
