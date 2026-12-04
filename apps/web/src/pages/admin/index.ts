@@ -7,3 +7,4 @@ export { default as AdminModels } from './Models';
 export { default as AdminProviders } from './Providers';
 export { default as AdminEmails } from './Emails';
 export { default as AdminLegal } from './Legal';
+export { default as AdminAudit } from './Audit';

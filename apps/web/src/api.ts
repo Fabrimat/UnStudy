@@ -9,7 +9,12 @@ export type LegalKind = 'terms' | 'privacy';
 export type LegalRef = { kind: LegalKind; version: number };
 export type LegalDoc = LegalRef & { body: string; createdAt: string };
 export type AdminLegalDoc = LegalDoc & { id: string; createdBy: string; acceptances: number };
-export type Me = { id: string; email: string; name: string | null; balance: number; preferences: Preferences; role: 'user' | 'admin'; legal: { pending: LegalRef[] } };
+export type Impersonation = { actorEmail: string; subjectEmail: string; expiresAt: string };
+export type Me = {
+  id: string; email: string; name: string | null; balance: number; preferences: Preferences; role: 'user' | 'admin'; legal: { pending: LegalRef[] };
+  /** set while an admin is signed in as this user (support access) */
+  impersonation: Impersonation | null;
+};
 export type TokenParam = 'max_tokens' | 'max_completion_tokens';
 export type AdminProviderKey = { status: 'ok' | 'missing' | 'unknown'; source: 'LLM_KEY' | 'LLM_PROVIDERS' | 'none' | null; checkedAt: string | null };
 export type AdminProvider = { id: string; baseUrl: string; tokenParam: TokenParam; maxConcurrency: number | null; keyEnv: string; key: AdminProviderKey };
@@ -152,6 +157,8 @@ export async function api<T = void>(path: string, init: RequestInit = {}): Promi
     const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message ?? res.statusText;
     // The user must accept new legal texts first: RequireUser listens and refreshes `me`, which redirects to /accept.
     if (res.status === 403 && body?.code === 'legal_acceptance_required') window.dispatchEvent(new Event(LEGAL_REQUIRED));
+    // The support session lapsed or was ended elsewhere: a full reload drops every cached query of the user's account.
+    if (res.status === 401 && body?.code === 'impersonation_ended') window.location.assign('/admin');
     throw new ApiError(res.status, message, body);
   }
   return body as T;
@@ -183,11 +190,28 @@ export function useLogout() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   return async () => {
+    // While impersonating the server ends only the support session: the admin is still signed in.
+    const impersonating = !!qc.getQueryData<Me>(['me'])?.impersonation;
     await api('/auth/logout', { method: 'POST' });
     qc.clear();
-    navigate('/login');
+    if (impersonating) window.location.assign('/admin');
+    else navigate('/login');
   };
 }
+
+// Support access. Both directions clear the cache and reload, so no data of one account stays on screen for the other.
+export function useImpersonate(userId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(`/admin/users/${userId}/impersonate`, { method: 'POST' }),
+    onSuccess: () => {
+      qc.clear();
+      window.location.assign('/');
+    },
+  });
+}
+
+export const stopImpersonation = () => api('/auth/impersonation/stop', { method: 'POST' });
 
 export function useDeleteAccount() {
   const qc = useQueryClient();
@@ -283,6 +307,13 @@ export const useAdminUsers = (q: string, page: number) =>
   useQuery({ queryKey: ['admin', 'users', 'list', q, page], queryFn: () => api<Page<AdminUser>>(`/admin/users${qs({ q, page })}`) });
 export const useAdminUser = (id?: string) =>
   useQuery({ queryKey: ['admin', 'users', id], queryFn: () => api<AdminUserDetail>(`/admin/users/${id}`), enabled: !!id });
+export type AuditAction = 'impersonation.start' | 'impersonation.end' | 'impersonation.write' | 'impersonation.denied';
+export type AuditRow = {
+  id: string; createdAt: string; action: AuditAction; method: string | null; path: string | null; status: number | null; detail: string | null;
+  impersonationId: string | null; actor: { id: string; email: string }; subject: { id: string; email: string };
+};
+export const useAdminAudit = (f: { subjectId: string; actorId: string; action: string; page: number }) =>
+  useQuery({ queryKey: ['admin', 'audit', f], queryFn: () => api<Page<AuditRow>>(`/admin/audit${qs(f)}`) });
 export const useAdminDocs = (f: { q: string; status: string; userId: string; page: number }) =>
   useQuery({ queryKey: ['admin', 'documents', 'list', f], queryFn: () => api<Page<AdminDoc>>(`/admin/documents${qs(f)}`) });
 export const useAdminDoc = (id?: string) =>
