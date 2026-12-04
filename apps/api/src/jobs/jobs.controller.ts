@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, Logger, Param, ParseUUIDPipe, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { User } from '@summarize/db';
 import { Response } from 'express';
-import { CurrentUser, SessionGuard } from '../auth/session.guard';
+import { AllowWhileImpersonating, CurrentUser, SessionGuard } from '../auth/session.guard';
 import { CreateJobDto, ListJobsDto } from './jobs.dto';
 import { JobsService } from './jobs.service';
 
@@ -13,6 +13,7 @@ export class JobsController {
   constructor(private jobs: JobsService) {}
 
   @Post()
+  @AllowWhileImpersonating()
   create(@CurrentUser() user: User, @Body() dto: CreateJobDto) {
     return this.jobs.create(user, dto);
   }
@@ -35,6 +36,7 @@ export class JobsController {
 
   @Delete(':id')
   @HttpCode(204)
+  @AllowWhileImpersonating()
   remove(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.jobs.remove(user, id);
   }

@@ -5,7 +5,8 @@ import { CookieOptions, Request, Response } from 'express';
 import { config } from '../config';
 import { AppleIdentity, AppleKey, appleClientSecret, APPLE_ISS, verifyAppleIdToken } from './apple';
 import { AuthService } from './auth.service';
-import { cookieOptions, SESSION_COOKIE } from './session.guard';
+import { ImpersonationService } from './impersonation.service';
+import { setSessionCookie } from './session.guard';
 import { randomToken } from './tokens';
 
 const PATH = '/api/auth/apple/callback';
@@ -20,7 +21,7 @@ export class AppleController {
   private logger = new Logger(AppleController.name);
   private jwks: { keys: AppleKey[]; at: number } | null = null;
 
-  constructor(private auth: AuthService) {}
+  constructor(private auth: AuthService, private impersonation: ImpersonationService) {}
 
   // Apple POSTs the callback cross-site, so Lax cookies would not be sent back.
   private stateCookie(): CookieOptions {
@@ -89,7 +90,7 @@ export class AppleController {
         id = verifyAppleIdToken(idToken, await this.keys(true), expect);
       }
       const user = await this.auth.loginWithProvider('apple', id.sub, id.email, id.emailVerified);
-      res.cookie(SESSION_COOKIE, await this.auth.createSession(user.id), cookieOptions);
+      await setSessionCookie(this.impersonation, req, res, await this.auth.createSession(user.id));
       this.logger.log(`Login succeeded (apple): user ${user.id}`);
       res.redirect(`${config.webOrigin}/`);
     } catch (e) {

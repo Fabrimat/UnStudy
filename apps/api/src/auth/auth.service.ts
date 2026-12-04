@@ -1,9 +1,10 @@
 import { HttpException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
-import { AuthProvider, User } from '@summarize/db';
+import { AuthProvider, Impersonation, User } from '@summarize/db';
 import { config } from '../config';
 import { PrismaService } from '../prisma.service';
 import { maskEmail } from './mask-email';
 import { EmailTemplatesService } from './email-templates.service';
+import { ImpersonationEnded, ImpersonationService } from './impersonation.service';
 import { MailService } from './mail.service';
 import { randomToken, sha256 } from './tokens';
 
@@ -11,13 +12,16 @@ const MAGIC_LINK_TTL_MS = 15 * 60_000;
 const MAX_LINKS_PER_HOUR = 5;
 export const SESSION_TTL_MS = 30 * 24 * 3600_000;
 
+// user = whose account the request acts on; actor/impersonation are set only during admin support access.
+export type Principal = { user: User; actor?: User; impersonation?: Impersonation };
+
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 @Injectable()
 export class AuthService {
   private logger = new Logger(AuthService.name);
 
-  constructor(private prisma: PrismaService, private mail: MailService, private templates: EmailTemplatesService) {}
+  constructor(private prisma: PrismaService, private mail: MailService, private templates: EmailTemplatesService, private impersonation: ImpersonationService) {}
 
   async requestMagicLink(rawEmail: string) {
     const email = normalizeEmail(rawEmail);
@@ -83,15 +87,35 @@ export class AuthService {
     return token;
   }
 
-  async userForSession(token?: string): Promise<User | null> {
+  private async userForSession(token?: string): Promise<User | null> {
     if (!token) return null;
     const session = await this.prisma.session.findUnique({ where: { id: sha256(token) }, include: { user: true } });
     if (!session || session.expiresAt < new Date() || session.user.deletedAt) return null;
     return session.user;
   }
 
+  // The single resolver for the session cookies. Without `imp` this is the plain session lookup. With `imp`, every
+  // check must pass or ImpersonationEnded is thrown: it never falls back to the admin's own identity.
+  async principal(sidToken?: string, impToken?: string): Promise<Principal | null> {
+    const user = await this.userForSession(sidToken);
+    if (!impToken) return user ? { user } : null;
+    const row = await this.prisma.impersonation.findUnique({ where: { id: sha256(impToken) }, include: { subject: true } });
+    if (!row) throw new ImpersonationEnded();
+    if (!row.endedAt && row.expiresAt <= new Date()) {
+      await this.impersonation.end(row, 'expired');
+      throw new ImpersonationEnded();
+    }
+    const valid =
+      !row.endedAt && !!user && !!sidToken && row.actorSessionId === sha256(sidToken) && row.actorId === user.id && user.role === 'admin' &&
+      !row.subject.deletedAt && row.subject.role !== 'admin';
+    if (!valid) throw new ImpersonationEnded();
+    const { subject, ...impersonation } = row;
+    return { user: subject, actor: user, impersonation };
+  }
+
   async logout(token?: string) {
     if (!token) return;
+    await this.impersonation.endAllForSession(sha256(token), 'logout');
     const { count } = await this.prisma.session.deleteMany({ where: { id: sha256(token) } });
     if (count) this.logger.log('Logout');
   }

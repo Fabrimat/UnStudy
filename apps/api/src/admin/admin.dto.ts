@@ -302,6 +302,20 @@ export class ListAdminJobsDto extends PageQueryDto {
   lab?: 'true' | 'false';
 }
 
+export class ListAuditDto extends PageQueryDto {
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  actorId?: string;
+
+  @IsOptional()
+  @IsIn(['impersonation.start', 'impersonation.end', 'impersonation.write', 'impersonation.denied'])
+  action?: string;
+}
+
 export class StatsQueryDto {
   @IsOptional()
   @Type(() => Number)

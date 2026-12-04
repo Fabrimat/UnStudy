@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { User } from '@summarize/db';
-import { CurrentUser, SessionGuard } from '../auth/session.guard';
+import { AllowWhileImpersonating, CurrentUser, SessionGuard } from '../auth/session.guard';
 import { CreateMethodDto, UpdateMethodDto } from './methods.dto';
 import { MethodsService } from './methods.service';
 
@@ -20,17 +20,20 @@ export class MethodsController {
   }
 
   @Post()
+  @AllowWhileImpersonating()
   create(@CurrentUser() user: User, @Body() dto: CreateMethodDto) {
     return this.methods.create(user, dto);
   }
 
   @Patch(':id')
+  @AllowWhileImpersonating()
   update(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMethodDto) {
     return this.methods.update(user, id, dto);
   }
 
   @Delete(':id')
   @HttpCode(204)
+  @AllowWhileImpersonating()
   remove(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.methods.remove(user, id);
   }
